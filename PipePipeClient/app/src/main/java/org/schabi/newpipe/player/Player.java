@@ -263,10 +263,9 @@ public final class Player {
                 new DefaultBandwidthMeter.Builder(context).build());
         loadController = new LoadController();
 
-        renderFactory = prefs.getBoolean(
+        renderFactory = new CustomRenderersFactory(context, prefs.getBoolean(
                 context.getString(
-                        R.string.always_use_exoplayer_set_output_surface_workaround_key), false)
-                ? new CustomRenderersFactory(context) : new DefaultRenderersFactory(context);
+                        R.string.always_use_exoplayer_set_output_surface_workaround_key), false));
 
         if (prefs.getBoolean(context.getString(
                 R.string.disable_exoplayer_media_codec_async_queueing_key), false)) {
@@ -1293,6 +1292,14 @@ public final class Player {
      */
     public void changeFullscreen(final boolean fullscreen) {
         uiModeController.changeFullscreen(fullscreen);
+    }
+
+    /**
+     * Leaves the fullscreen layout without requesting another screen orientation, so the screen
+     * stays as the user has it (e.g. landscape while minimizing by swiping down).
+     */
+    public void exitFullscreenLayoutOnly() {
+        uiModeController.setFullscreen(false);
     }
 
     void setResizeMode(@AspectRatioFrameLayout.ResizeMode final int resizeMode) {

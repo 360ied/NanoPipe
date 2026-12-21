@@ -558,8 +558,6 @@ public abstract class Tab {
     public static class ChannelGroupTab extends Tab {
         public static final int ID = 9;
         private static final String JSON_GROUP_ID_KEY = "group_id";
-        private static final String JSON_GROUP_NAME_KEY = "group_name";
-        private static final String JSON_ICON_KEY = "icon";
         private long groupId;
         private String groupName;
         private int icon;
@@ -590,7 +588,13 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return groupName;
+            return groupName == null ? context.getString(R.string.channel_group_tab_summary)
+                    : groupName;
+        }
+
+        void updateGroup(final String name, @DrawableRes final int iconRes) {
+            groupName = name;
+            icon = iconRes;
         }
 
         @DrawableRes
@@ -606,16 +610,12 @@ public abstract class Tab {
 
         @Override
         protected void writeDataToJson(final JsonStringWriter writerSink) {
-            writerSink.value(JSON_GROUP_ID_KEY, groupId)
-                    .value(JSON_GROUP_NAME_KEY, groupName)
-                    .value(JSON_ICON_KEY, icon);
+            writerSink.value(JSON_GROUP_ID_KEY, groupId);
         }
 
         @Override
         protected void readDataFromJson(final JsonObject jsonObject) {
             groupId = jsonObject.getLong(JSON_GROUP_ID_KEY, -1);
-            groupName = jsonObject.getString(JSON_GROUP_NAME_KEY, NO_NAME);
-            icon = jsonObject.getInt(JSON_ICON_KEY, 0);
         }
 
         @Override
@@ -625,13 +625,12 @@ public abstract class Tab {
             }
             final ChannelGroupTab other = (ChannelGroupTab) obj;
             return super.equals(obj)
-                    && groupId == other.groupId
-                    && groupName.equals(other.groupName);
+                    && groupId == other.groupId;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(getTabId(), groupId, groupName);
+            return Objects.hash(getTabId(), groupId);
         }
 
         public long getGroupId() {

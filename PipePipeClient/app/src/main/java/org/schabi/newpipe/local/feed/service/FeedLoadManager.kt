@@ -70,7 +70,7 @@ class FeedLoadManager(private val context: Context) {
     fun startLoading(
         groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
         ignoreOutdatedThreshold: Boolean = false,
-    ): Single<List<Notification<FeedUpdateInfo>>> {
+    ): Single<List<FeedUpdateInfo>> {
         // Without this, a Cancel followed by a re-tap into the same live service instance
         // poisons the next load (takeWhile is immediately false): cooperative-cancel
         // reset required on every entry into a reused manager.
@@ -140,7 +140,7 @@ class FeedLoadManager(private val context: Context) {
                 val wait = maxOf(0, delay - (now - lastFetch))
 
                 Flowable.just(subscriptionEntity)
-                    .delay(wait, TimeUnit.MILLISECONDS)
+                    .delay(wait, TimeUnit.MILLISECONDS, Schedulers.io())
                     .let { delayed ->
                         // Prompt cancel: delay() is not interruptible, so race a
                         // non-trivial wait against a cooperative poll — a cancel during
@@ -280,6 +280,13 @@ class FeedLoadManager(private val context: Context) {
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
             .doOnNext(DatabaseConsumer())
+            // the full results are in the database now, only keep what the new streams
+            // notifications need, so that memory doesn't grow with the number of subscriptions
+            .map { list ->
+                list.mapNotNull { notification ->
+                    notification.value?.takeIf { it.hasNewStreams }?.forNotification()
+                }
+            }
             .subscribeOn(Schedulers.io())
             .toList()
             .flatMap { x -> postProcessFeed(groupId).toSingleDefault(x.flatten()) }
@@ -364,10 +371,12 @@ class FeedLoadManager(private val context: Context) {
                                 it is ContentNotSupportedException
                             }
 
+                            // skip channels unsubscribed while the feed was updating
+                            if (!subscriptionManager.updateFromInfo(info)) continue
+
                             notification.value!!.newStreams = filterNewStreams(info.streams)
 
                             feedDatabaseManager.upsertAll(info.uid, info.streams)
-                            subscriptionManager.updateFromInfo(info)
 
                             if (reportableErrors.isNotEmpty()) {
                                 // Log errors for this specific channel
@@ -408,14 +417,13 @@ class FeedLoadManager(private val context: Context) {
 
         private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
             return list.filter {
-                !feedDatabaseManager.doesStreamExist(it) &&
-                        it.uploadDate != null &&
-                        // Streams older than this date are automatically removed from the feed.
-                        // Therefore, streams which are not in the database,
-                        // but older than this date, are considered old.
-                        it.uploadDate!!.offsetDateTime().isAfter(
-                            FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                        )
+                val uploadDate = it.uploadDate ?: return@filter false
+                // Streams older than this date are automatically removed from the feed.
+                // Therefore, streams which are not in the database,
+                // but older than this date, are considered old.
+                uploadDate.offsetDateTime().isAfter(
+                    FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
+                ) && !feedDatabaseManager.doesStreamExist(it)
             }
         }
     }
