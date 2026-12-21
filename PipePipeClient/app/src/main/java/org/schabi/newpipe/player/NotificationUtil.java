@@ -204,8 +204,14 @@ public final class NotificationUtil {
         }
         updateNotification(player);
 
-        service.startForeground(NOTIFICATION_ID, notificationBuilder.build(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        try {
+            service.startForeground(NOTIFICATION_ID, notificationBuilder.build(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } catch (final Exception e) {
+            // on Android 12+ startForeground() throws ForegroundServiceStartNotAllowedException
+            // if the app is in the background without an exemption
+            Log.e(TAG, "Could not start the playback foreground service", e);
+        }
     }
 
     /**
