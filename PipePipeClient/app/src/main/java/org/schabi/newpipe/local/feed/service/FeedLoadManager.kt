@@ -140,7 +140,7 @@ class FeedLoadManager(private val context: Context) {
                 val wait = maxOf(0, delay - (now - lastFetch))
 
                 Flowable.just(subscriptionEntity)
-                    .delay(wait, TimeUnit.MILLISECONDS)
+                    .delay(wait, TimeUnit.MILLISECONDS, Schedulers.io())
                     .let { delayed ->
                         // Prompt cancel: delay() is not interruptible, so race a
                         // non-trivial wait against a cooperative poll — a cancel during
@@ -417,14 +417,13 @@ class FeedLoadManager(private val context: Context) {
 
         private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
             return list.filter {
-                !feedDatabaseManager.doesStreamExist(it) &&
-                        it.uploadDate != null &&
-                        // Streams older than this date are automatically removed from the feed.
-                        // Therefore, streams which are not in the database,
-                        // but older than this date, are considered old.
-                        it.uploadDate!!.offsetDateTime().isAfter(
-                            FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                        )
+                val uploadDate = it.uploadDate ?: return@filter false
+                // Streams older than this date are automatically removed from the feed.
+                // Therefore, streams which are not in the database,
+                // but older than this date, are considered old.
+                uploadDate.offsetDateTime().isAfter(
+                    FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
+                ) && !feedDatabaseManager.doesStreamExist(it)
             }
         }
     }
