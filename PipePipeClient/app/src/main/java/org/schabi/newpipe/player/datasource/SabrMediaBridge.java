@@ -115,7 +115,7 @@ final class SabrMediaBridge {
         formats.add(spec.getBootstrapAudioFormat());
         formats.add(spec.getBootstrapVideoFormat());
         final YoutubeSabrRequest request = YoutubeSabrRequest.preparation(
-                Math.max(0, initialPositionMs), formats);
+                Math.max(0, initialPositionMs), formats, 1L);
         requestOnce(request, spec.getBootstrapAudioFormat(),
                 () -> hasTimelines() || stopped);
     }
@@ -165,7 +165,7 @@ final class SabrMediaBridge {
         if (current.videoActive || key.getFormat().isVideo()) {
             tracks.add(track(current.video));
         }
-        requestOnce(YoutubeSabrRequest.playback(playerTimeMs, 1.0f, tracks), audio);
+        requestOnce(YoutubeSabrRequest.playback(playerTimeMs, 1.0f, tracks, 1L), audio);
     }
 
     @NonNull

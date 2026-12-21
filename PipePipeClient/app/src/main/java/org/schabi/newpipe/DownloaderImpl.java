@@ -74,6 +74,31 @@ public final class DownloaderImpl extends Downloader {
         return response.newBuilder().header(NETWORK_INFO_HEADER, info.toString()).build();
     };
 
+    /**
+     * YouTube answers an address it considers to be too busy with a redirect to its bot check page
+     * instead of the requested document. Following that redirect chain ends in a failure about
+     * too many follow-up requests after more than twenty requests which make the rate limit worse,
+     * so the redirect is turned into a rate limit answer here instead, which is reported as a
+     * captcha challenge for the requested URL.
+     */
+    private static final Interceptor BOT_CHECK_INTERCEPTOR = chain -> {
+        final okhttp3.Response response = chain.proceed(chain.request());
+        final String location = response.header("Location");
+        final HttpUrl redirect = location == null ? null
+                : response.request().url().resolve(location);
+        if (!isBotCheckUrl(redirect) && !isBotCheckUrl(response.request().url())) {
+            return response;
+        }
+        response.close();
+        return new okhttp3.Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(429)
+                .message("YouTube bot check")
+                .body(ResponseBody.create(null, new byte[0]))
+                .build();
+    };
+
     private static DownloaderImpl instance;
     private final Map<String, String> mCookies;
     private final OkHttpClient client;
@@ -83,6 +108,7 @@ public final class DownloaderImpl extends Downloader {
 
     private DownloaderImpl(final OkHttpClient.Builder builder) {
         this.client = builder
+                .addNetworkInterceptor(BOT_CHECK_INTERCEPTOR)
                 .addNetworkInterceptor(NETWORK_INFO_INTERCEPTOR)
                 .readTimeout(30, TimeUnit.SECONDS)
 //                .cache(new Cache(new File(context.getExternalCacheDir(), "okhttp"),
@@ -105,6 +131,15 @@ public final class DownloaderImpl extends Downloader {
 
     public static DownloaderImpl getInstance() {
         return instance;
+    }
+
+    private static boolean isBotCheckUrl(@Nullable final HttpUrl url) {
+        if (url == null) {
+            return false;
+        }
+        final String host = url.host();
+        return ("google.com".equals(host) || host.endsWith(".google.com"))
+                && url.encodedPath().startsWith("/sorry");
     }
 
     public OkHttpClient getClient() {
