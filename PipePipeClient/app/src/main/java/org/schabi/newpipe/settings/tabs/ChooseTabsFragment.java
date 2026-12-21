@@ -82,6 +82,8 @@ public class ChooseTabsFragment extends Fragment {
 
         selectedTabsAdapter = new SelectedTabsAdapter(requireContext(), itemTouchHelper);
         listSelectedTabs.setAdapter(selectedTabsAdapter);
+        tabsManager.observeGroups(getViewLifecycleOwner(), tabList,
+                selectedTabsAdapter::notifyDataSetChanged);
     }
 
     @Override
