@@ -1495,6 +1495,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 Single.fromCallable {
                     NewPipeDatabase.getInstance(requireContext()).subscriptionDAO()
                         .getSubscription(t.subscriptionId)
+                        ?: throw IllegalStateException("Subscription not found: ${t.subscriptionId}")
                 }.subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe(
@@ -1505,7 +1506,10 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                                 errors.subList(i + 1, errors.size)
                             )
                         },
-                        { throwable -> Log.e(TAG, "Unable to process", throwable) }
+                        { throwable ->
+                            Log.e(TAG, "Unable to process", throwable)
+                            handleItemsErrors(errors.subList(i + 1, errors.size))
+                        }
                     )
                 return // this will be called on the remaining errors by handleFeedNotAvailable()
             }
