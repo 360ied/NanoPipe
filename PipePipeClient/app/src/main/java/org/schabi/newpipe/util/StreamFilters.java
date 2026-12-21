@@ -11,6 +11,7 @@ import org.schabi.newpipe.extractor.stream.Stream;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -30,16 +31,14 @@ public final class StreamFilters {
         }
 
         if ("original".equals(preferredLanguage)) {
-            final List<AudioStream> originalStreams = audioStreams.stream()
-                    .filter(stream -> {
-                        final String trackName = stream.getAudioTrackName();
-                        if (trackName == null) return true;
-                        final String nameLower = trackName.toLowerCase(Locale.ROOT);
-                        return nameLower.contains("original") || nameLower.contains("default");
-                    })
-                    .collect(Collectors.toList());
-            if (!originalStreams.isEmpty()) {
-                return originalStreams;
+            for (final String marker : Arrays.asList("original", "default")) {
+                final List<AudioStream> marked = audioStreams.stream()
+                        .filter(stream -> Objects.toString(stream.getAudioTrackName(), "")
+                                .toLowerCase(Locale.ROOT).contains(marker))
+                        .collect(Collectors.toList());
+                if (!marked.isEmpty()) {
+                    return marked;
+                }
             }
             final List<AudioStream> noTrackInfoStreams = audioStreams.stream()
                     .filter(stream -> stream.getAudioTrackId() == null)
@@ -65,7 +64,8 @@ public final class StreamFilters {
                 })
                 .collect(Collectors.toList());
 
-        return matchedStreams.isEmpty() ? audioStreams : matchedStreams;
+        return matchedStreams.isEmpty()
+                ? filterAudioStreamsByLanguage(audioStreams, "original") : matchedStreams;
     }
 
     /**
