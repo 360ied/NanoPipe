@@ -70,7 +70,7 @@ class FeedLoadManager(private val context: Context) {
     fun startLoading(
         groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
         ignoreOutdatedThreshold: Boolean = false,
-    ): Single<List<Notification<FeedUpdateInfo>>> {
+    ): Single<List<FeedUpdateInfo>> {
         // Without this, a Cancel followed by a re-tap into the same live service instance
         // poisons the next load (takeWhile is immediately false): cooperative-cancel
         // reset required on every entry into a reused manager.
@@ -280,6 +280,13 @@ class FeedLoadManager(private val context: Context) {
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
             .doOnNext(DatabaseConsumer())
+            // the full results are in the database now, only keep what the new streams
+            // notifications need, so that memory doesn't grow with the number of subscriptions
+            .map { list ->
+                list.mapNotNull { notification ->
+                    notification.value?.takeIf { it.hasNewStreams }?.forNotification()
+                }
+            }
             .subscribeOn(Schedulers.io())
             .toList()
             .flatMap { x -> postProcessFeed(groupId).toSingleDefault(x.flatten()) }
