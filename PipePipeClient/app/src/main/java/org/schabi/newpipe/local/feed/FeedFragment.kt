@@ -1492,37 +1492,38 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
         // Terminal ticks: the render path owns the spinner; nothing to arm.
     }
 
+    /**
+     * Unavailable channels are offered for unsubscription one dialog at a time; every other error
+     * goes into a single report.
+     */
     private fun handleItemsErrors(errors: List<Throwable>) {
-        errors.forEachIndexed { i, t ->
-            if (t is FeedLoadService.RequestException &&
-                t.cause is ContentNotAvailableException
-            ) {
-                Single.fromCallable {
-                    NewPipeDatabase.getInstance(requireContext()).subscriptionDAO()
-                        .getSubscription(t.subscriptionId)
-                        ?: throw IllegalStateException("Subscription not found: ${t.subscriptionId}")
-                }.subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(
-                        { subscriptionEntity ->
-                            handleFeedNotAvailable(
-                                subscriptionEntity,
-                                t.cause,
-                                errors.subList(i + 1, errors.size)
-                            )
-                        },
-                        { throwable ->
-                            Log.e(TAG, "Unable to process", throwable)
-                            handleItemsErrors(errors.subList(i + 1, errors.size))
-                        }
-                    )
-                return // this will be called on the remaining errors by handleFeedNotAvailable()
-            }
+        val (unavailable, others) = errors.partition {
+            it is FeedLoadService.RequestException && it.cause is ContentNotAvailableException
         }
+        if (others.isNotEmpty()) {
+            ErrorUtil.showSnackbar(this, ErrorInfo(others, UserAction.REQUESTED_FEED, ""))
+        }
+        handleUnavailableChannels(unavailable.filterIsInstance<FeedLoadService.RequestException>())
+    }
 
-        if (errors.isNotEmpty()) {
-            ErrorUtil.showSnackbar(this, ErrorInfo(errors, UserAction.REQUESTED_FEED, ""))
-        }
+    private fun handleUnavailableChannels(errors: List<FeedLoadService.RequestException>) {
+        val error = errors.firstOrNull() ?: return
+        val remaining = errors.drop(1)
+        val subscriptionDao = NewPipeDatabase.getInstance(requireContext()).subscriptionDAO()
+        disposables.add(
+            Single.fromCallable {
+                subscriptionDao.getSubscription(error.subscriptionId)
+                    ?: throw IllegalStateException("Subscription not found: ${error.subscriptionId}")
+            }.subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(
+                    { handleFeedNotAvailable(it, error.cause, remaining) },
+                    { throwable ->
+                        Log.e(TAG, "Unable to process", throwable)
+                        if (isAdded) handleUnavailableChannels(remaining)
+                    }
+                )
+        )
     }
 
     private fun showNotLoadedSubscriptions() {
@@ -1576,7 +1577,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
     private fun handleFeedNotAvailable(
         subscriptionEntity: SubscriptionEntity,
         @Nullable cause: Throwable?,
-        nextItemsErrors: List<Throwable>
+        nextErrors: List<FeedLoadService.RequestException>
     ) {
         if (!isAdded) return
         val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
@@ -1592,7 +1593,7 @@ class FeedFragment : BaseStateFragment<FeedState>(), BackPressable {
                 SubscriptionManager(requireContext()).deleteSubscription(
                     subscriptionEntity.serviceId, subscriptionEntity.url
                 ).subscribe()
-                handleItemsErrors(nextItemsErrors)
+                handleUnavailableChannels(nextErrors)
             }
             .setNegativeButton(R.string.cancel) { _, _ -> }
 
