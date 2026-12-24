@@ -22,6 +22,7 @@ package org.schabi.newpipe.local.feed
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.os.Parcelable
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.Menu
@@ -123,6 +124,7 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
     private var items: List<StreamItem> = emptyList()
     private var renderedState: FeedUiState? = null
     private var scrollToTopAfterUpdate = false
+    private var scrollPositionAfterUpdate: Parcelable? = null
     private var shownFailureId: Int? = null
     private var shownChannelErrorsId: Int? = null
     private var retrySnackbar: Snackbar? = null
@@ -213,6 +215,8 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
         if (updateListViewModeOnResume) {
             updateListViewModeOnResume = false
+            // the other layout replaces all rows, so the position is lost until that is done
+            scrollPositionAfterUpdate = feedBinding.itemsList.layoutManager?.onSaveInstanceState()
             setupListViewMode()
             renderRows(state, scrollToTop = false)
         }
@@ -246,6 +250,7 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
         items = emptyList()
         renderedState = null
         scrollToTopAfterUpdate = false
+        scrollPositionAfterUpdate = null
         shownFailureId = null
         shownChannelErrorsId = null
 
@@ -285,11 +290,9 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
     private fun setupListViewMode() {
         // does everything needed to setup the layouts for grid or list modes
-        val scrollPosition = feedBinding.itemsList.layoutManager?.onSaveInstanceState()
         groupAdapter.spanCount = if (shouldUseGridLayout(context)) getGridSpanCountStreams(context) else 1
         feedBinding.itemsList.layoutManager = GridLayoutManager(requireContext(), groupAdapter.spanCount).apply {
             spanSizeLookup = groupAdapter.spanSizeLookup
-            scrollPosition?.let(::onRestoreInstanceState)
         }
     }
 
@@ -561,10 +564,14 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
     /** Has to be a field, as the adapter only keeps a weak reference to it. */
     private val rowsUpdateListener = OnAsyncUpdateListener {
+        val itemsList = _feedBinding?.itemsList
         if (scrollToTopAfterUpdate) {
-            scrollToTopAfterUpdate = false
-            _feedBinding?.itemsList?.scrollToPosition(0)
+            itemsList?.scrollToPosition(0)
+        } else {
+            scrollPositionAfterUpdate?.let { itemsList?.layoutManager?.onRestoreInstanceState(it) }
         }
+        scrollToTopAfterUpdate = false
+        scrollPositionAfterUpdate = null
     }
 
     /** The progress in the middle of the otherwise empty screen. */
