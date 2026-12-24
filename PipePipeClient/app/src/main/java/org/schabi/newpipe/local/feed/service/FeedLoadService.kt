@@ -41,8 +41,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.local.feed.service.FeedEventManager.Event.ErrorResultEvent
-import org.schabi.newpipe.local.feed.service.FeedEventManager.postEvent
+import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 
 class FeedLoadService : Service() {
@@ -61,7 +60,6 @@ class FeedLoadService : Service() {
 
     private var loadingDisposable: Disposable? = null
     private var notificationDisposable: Disposable? = null
-    private var currentGroupId: Long = FeedGroupEntity.GROUP_ALL_ID
 
     private lateinit var feedLoadManager: FeedLoadManager
 
@@ -95,7 +93,6 @@ class FeedLoadService : Service() {
         setupBroadcastReceiver()
 
         val groupId = intent.getLongExtra(EXTRA_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID)
-        currentGroupId = groupId
         loadingDisposable = feedLoadManager.startLoading(groupId)
             .observeOn(AndroidSchedulers.mainThread())
             .doOnSubscribe {
@@ -132,6 +129,8 @@ class FeedLoadService : Service() {
     }
 
     override fun onDestroy() {
+        // Only has an effect if the system or someone else stopped the service during a load.
+        feedLoadManager.reportFailure(CancellationException("feed service was destroyed"))
         disposeAll()
         super.onDestroy()
     }
@@ -242,7 +241,7 @@ class FeedLoadService : Service() {
     // /////////////////////////////////////////////////////////////////////////
 
     private fun handleError(error: Throwable) {
-        postEvent(ErrorResultEvent(error, currentGroupId))
+        feedLoadManager.reportFailure(error)
         stopService()
     }
 }

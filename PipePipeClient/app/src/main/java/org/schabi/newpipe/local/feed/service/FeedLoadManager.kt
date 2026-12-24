@@ -46,6 +46,9 @@ class FeedLoadManager(private val context: Context) {
 
     private val lastFetchTimePerService = ConcurrentHashMap<Int, Long>()
 
+    /** Reports the stages of the current load to the feed screens. */
+    @Volatile
+    private var statusReporter: FeedLoadStatusStore.Reporter? = null
 
     val notification: Flowable<FeedLoadState> = notificationUpdater.map { description ->
         FeedLoadState(description, maxProgress.get(), currentProgress.get())
@@ -76,8 +79,10 @@ class FeedLoadManager(private val context: Context) {
         // reset required on every entry into a reused manager.
         cancelSignal.set(false)
         // Fresh holder per load: sequential loads on this reused manager must not
-        // carry prior errors into the next SuccessResultEvent.
+        // carry prior errors into the next outcome.
         feedResultsHolder.clear()
+        val status = beginStatus(groupId)
+        statusReporter = status
         val defaultSharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val useFeedExtractor = defaultSharedPreferences.getBoolean(
             context.getString(R.string.feed_use_dedicated_fetch_method_key),
@@ -124,7 +129,7 @@ class FeedLoadManager(private val context: Context) {
             .observeOn(AndroidSchedulers.mainThread())
             .doOnNext {
                 notificationUpdater.onNext("")
-                broadcastProgress(groupId)
+                broadcastProgress(status)
             }
             .observeOn(Schedulers.io())
             .flatMap { Flowable.fromIterable(it) }
@@ -276,7 +281,7 @@ class FeedLoadManager(private val context: Context) {
 
             .sequential()
             .observeOn(AndroidSchedulers.mainThread())
-            .doOnNext(NotificationConsumer(groupId))
+            .doOnNext(NotificationConsumer(status))
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
             .doOnNext(DatabaseConsumer())
@@ -289,21 +294,32 @@ class FeedLoadManager(private val context: Context) {
             }
             .subscribeOn(Schedulers.io())
             .toList()
-            .flatMap { x -> postProcessFeed(groupId).toSingleDefault(x.flatten()) }
+            .flatMap { x -> postProcessFeed(status).toSingleDefault(x.flatten()) }
     }
 
     fun cancel() {
         cancelSignal.set(true)
     }
 
-    private fun broadcastProgress(groupId: Long) {
-        FeedEventManager.postEvent(
-            FeedEventManager.Event.ProgressEvent(
-                currentProgress.get(),
-                maxProgress.get(),
-                groupId = groupId
-            )
-        )
+    /**
+     * Tells the feed screens that the current load broke down, unless it is already done.
+     */
+    fun reportFailure(error: Throwable) {
+        statusReporter?.failed(error)
+    }
+
+    /** Checking for notifications is none of the feed screens' business, so nobody hears of it. */
+    private fun beginStatus(groupId: Long): FeedLoadStatusStore.Reporter {
+        val store = if (groupId == GROUP_NOTIFICATION_ENABLED) {
+            FeedLoadStatusStore()
+        } else {
+            FeedLoadStatusStore.shared
+        }
+        return store.begin(groupId)
+    }
+
+    private fun broadcastProgress(status: FeedLoadStatusStore.Reporter) {
+        status.fetchingChannels(currentProgress.get(), maxProgress.get())
     }
 
     /**
@@ -313,49 +329,34 @@ class FeedLoadManager(private val context: Context) {
      * Remove streams from the feed which are older than [FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE].
      * Remove streams from the database which are not linked / used by any table.
      */
-    private fun postProcessFeed(groupId: Long) = Completable.fromRunnable {
+    private fun postProcessFeed(status: FeedLoadStatusStore.Reporter) = Completable.fromRunnable {
         // Sampled once at entry: a cancel landing during buffer/DatabaseConsumer/
         // postProcessFeed still suppresses the celebration; only a cancel arriving
         // after this sample is missed (documented race, next load is clean).
         val wasCancelled = cancelSignal.get()
-        FeedEventManager.postEvent(
-            FeedEventManager.Event.ProgressEvent(
-                R.string.feed_processing_message,
-                groupId
-            )
-        )
         feedDatabaseManager.removeOrphansOrOlderStreams()
 
         // Re-sample at post time: a cancel landing during the orphan cleanup must
         // not celebrate. The holder getter returns a snapshot, so the next load's
         // clear() cannot mutate this already-posted event.
         val cancelledAtPost = wasCancelled || cancelSignal.get()
-        FeedEventManager.postEvent(
-            FeedEventManager.Event.SuccessResultEvent(
-                feedResultsHolder.itemsErrors,
-                groupId,
-                cancelledAtPost
-            )
-        )
+        status.succeeded(feedResultsHolder.itemsErrors, cancelledAtPost)
     }.doOnSubscribe {
         currentProgress.set(-1)
         maxProgress.set(-1)
 
         notificationUpdater.onNext(context.getString(R.string.feed_processing_message))
-        FeedEventManager.postEvent(
-            FeedEventManager.Event.ProgressEvent(
-                R.string.feed_processing_message,
-                groupId
-            )
-        )
+        status.cleaningUp()
     }.subscribeOn(Schedulers.io())
 
-    private inner class NotificationConsumer(private val groupId: Long) : Consumer<Notification<FeedUpdateInfo>> {
+    private inner class NotificationConsumer(
+        private val status: FeedLoadStatusStore.Reporter
+    ) : Consumer<Notification<FeedUpdateInfo>> {
         override fun accept(item: Notification<FeedUpdateInfo>) {
             currentProgress.incrementAndGet()
             notificationUpdater.onNext(item.value?.name.orEmpty())
 
-            broadcastProgress(groupId)
+            broadcastProgress(status)
         }
     }
 

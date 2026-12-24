@@ -25,7 +25,6 @@ import org.schabi.newpipe.databinding.DialogTitleBinding
 import org.schabi.newpipe.databinding.FragmentSubscriptionListBinding
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.fragments.BaseStateFragment
-import org.schabi.newpipe.local.feed.FeedState
 import org.schabi.newpipe.local.subscription.item.ChannelItem
 import org.schabi.newpipe.local.subscription.item.EmptyPlaceholderItem
 import org.schabi.newpipe.util.NavigationHelper
@@ -34,7 +33,7 @@ import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountChannels
 import org.schabi.newpipe.util.ThemeHelper.shouldUseGridLayout
 import org.schabi.newpipe.util.external_communication.ShareUtils
 
-class SubscriptionListFragment : BaseStateFragment<FeedState>() {
+class SubscriptionListFragment : BaseStateFragment<Unit>() {
     private var _binding: FragmentSubscriptionListBinding? = null
     private val binding get() = _binding!!
 
