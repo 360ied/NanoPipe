@@ -188,6 +188,20 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun timeoutShowsWhatWasStoredUntilThen() {
+        val viewModel = viewModel()
+        store.begin(5).fetchingChannels(1, 2)
+        repository.streams = listOf(new, old)
+        repository.status.onNext(UpdateStatus(0, lastUpdate.plusDays(1)))
+        settle()
+        assertEquals(listOf("Old video"), viewModel.titles)
+
+        scheduler.advanceTimeBy(60, TimeUnit.SECONDS)
+        assertEquals(Subtitle.Failed, viewModel.state.subtitle)
+        assertEquals(listOf("New video", "Old video"), viewModel.titles)
+    }
+
+    @Test
     fun failureShowsPanelOnlyWithoutContent() {
         val viewModel = viewModel()
         store.begin(5).failed(RuntimeException("first"))

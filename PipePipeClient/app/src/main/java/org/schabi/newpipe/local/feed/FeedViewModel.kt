@@ -224,6 +224,8 @@ class FeedViewModel(
 
     private fun onTimeout() {
         moveTo(refresh.onTimeout(TimeoutException("feed refresh timed out in state $refresh")))
+        // What was stored until now has been held back, and nothing else might ask for it.
+        requestContent()
         publish()
     }
 
