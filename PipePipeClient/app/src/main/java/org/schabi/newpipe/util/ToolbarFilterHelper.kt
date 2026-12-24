@@ -25,8 +25,9 @@ class ToolbarFilterHelper @JvmOverloads constructor(
     private var ownView: View? = null
     private var editText: EditText? = null
 
+    /** Whether the action bar shows this field, and not the one of another fragment. */
     val isActive: Boolean
-        get() = activity.supportActionBar?.customView != null
+        get() = ownView != null && activity.supportActionBar?.customView === ownView
 
     /**
      * @param initialText shown without calling [onFilterChanged]
@@ -83,8 +84,7 @@ class ToolbarFilterHelper @JvmOverloads constructor(
      * that stops being the visible one. Does nothing if another fragment took over the action bar.
      */
     fun detach() {
-        val view = ownView
-        if (view != null && activity.supportActionBar?.customView === view) {
+        if (isActive) {
             hideKeyboard()
             removeView()
         }
@@ -102,7 +102,7 @@ class ToolbarFilterHelper @JvmOverloads constructor(
 
     private fun removeView(): Boolean {
         val actionBar = activity.supportActionBar ?: return false
-        if (actionBar.customView == null) {
+        if (!isActive) {
             return false
         }
         actionBar.customView = null
