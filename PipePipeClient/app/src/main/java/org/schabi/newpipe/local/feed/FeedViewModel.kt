@@ -53,15 +53,17 @@ class FeedViewModel(
     private val contentRequests = PublishProcessor.create<ContentRequest>()
 
     private var refresh: FeedRefreshState = FeedRefreshState.Idle
-    private var updateStatus = UpdateStatus()
+
+    /** null until the database answered for the first time */
+    private var updateStatus: UpdateStatus? = null
     private var showPlayedItems = repository.showPlayedItems
     private var content: Content? = null
     private var rows: List<FeedRow> = emptyList()
     private var failure: Failure? = null
     private var channelErrors: ChannelErrors? = null
 
-    /** What [UpdateStatus.oldestUpdate] was before the current refresh. */
-    private var oldestUpdateBefore: OffsetDateTime? = null
+    /** The latest load that made progress. Outlives timeouts, as the load may go on after them. */
+    private var trackedLoad: TrackedLoad? = null
 
     /** Streams uploaded after this are new. */
     private var newSince: OffsetDateTime? = null
@@ -95,6 +97,10 @@ class FeedViewModel(
                 .throttleLatest(DEFAULT_THROTTLE_TIMEOUT, TimeUnit.MILLISECONDS, ioScheduler)
                 .observeOn(mainScheduler)
                 .subscribe {
+                    if (updateStatus == null) {
+                        // This screen was opened during the load, so nothing older is known.
+                        trackedLoad?.oldestUpdateBefore = it.oldestUpdate
+                    }
                     updateStatus = it
                     requestContent()
                 }
@@ -125,7 +131,6 @@ class FeedViewModel(
             failure = null
             knownErrors = emptySet()
             announceNewStreams = false
-            oldestUpdateBefore = updateStatus.oldestUpdate
         }
         moveTo(requested)
         publish()
@@ -167,24 +172,35 @@ class FeedViewModel(
         if (load.isFinished) {
             // Settle only together with the new content: the old one might even be empty.
             refreshTimeout?.dispose()
-            requestContent(load)
+            // The next load may start before that, so remember now what belongs to this one.
+            requestContent(Outcome(load, newStreamsSince(load)))
             return
         }
-        if (refresh.isStartedBy(load.id)) {
-            oldestUpdateBefore = updateStatus.oldestUpdate
+        val tracked = trackedLoad?.takeIf { it.id == load.id }
+            ?: TrackedLoad(load.id, updateStatus?.oldestUpdate).also { trackedLoad = it }
+        if (load.stage is FeedLoad.Stage.FetchingChannels) {
+            tracked.didWork = true
         }
         failure = null
         moveTo(refresh.onProgress(load.id, load.stage))
         publish()
     }
 
-    private fun settle(load: FeedLoad) {
+    /** @return null if the finished [load] has no new streams to offer */
+    private fun newStreamsSince(load: FeedLoad): OffsetDateTime? {
+        val cancelled = (load.stage as? FeedLoad.Stage.Succeeded)?.cancelled ?: true
+        return trackedLoad?.takeIf { it.id == load.id && it.didWork && !cancelled }
+            ?.oldestUpdateBefore
+    }
+
+    private fun settle(outcome: Outcome) {
+        val load = outcome.load
         when (val stage = load.stage) {
             is FeedLoad.Stage.Succeeded -> {
                 addChannelErrors(stage.errors)
-                if (refresh.didWork && !stage.cancelled) {
-                    newSince = oldestUpdateBefore
-                    announceNewStreams = newSince != null
+                if (outcome.newSince != null) {
+                    newSince = outcome.newSince
+                    announceNewStreams = true
                 }
                 moveTo(refresh.onSucceeded(load.id))
             }
@@ -219,6 +235,13 @@ class FeedViewModel(
         }
     }
 
+    private class TrackedLoad(val id: Long, var oldestUpdateBefore: OffsetDateTime?) {
+        /** Whether at least one outdated channel was fetched, i.e. there may be new streams. */
+        var didWork = false
+    }
+
+    private class Outcome(val load: FeedLoad, val newSince: OffsetDateTime?)
+
     private fun errorKey(error: Throwable): String {
         val channel = (error as? FeedLoadService.RequestException)?.subscriptionId
         val cause = if (channel == null) error else error.cause
@@ -229,9 +252,9 @@ class FeedViewModel(
     // Content
     // /////////////////////////////////////////////////////////////////////////
 
-    /** @param finishedLoad settled as soon as the content is there */
-    private fun requestContent(finishedLoad: FeedLoad? = null) {
-        contentRequests.onNext(ContentRequest(showPlayedItems, finishedLoad))
+    /** @param outcome settled as soon as the content is there */
+    private fun requestContent(outcome: Outcome? = null) {
+        contentRequests.onNext(ContentRequest(showPlayedItems, outcome))
     }
 
     private fun loadContent(request: ContentRequest): Single<ContentResult> =
@@ -242,12 +265,12 @@ class FeedViewModel(
 
     private fun onContentLoaded(result: ContentResult) {
         val request = result.request
-        request.finishedLoad?.let(::settle)
+        request.outcome?.let(::settle)
         result.streams
             .onSuccess { streams ->
                 val current = content
                 // Don't move the rows around while the user looks at them during a refresh.
-                val keepRows = refresh.isActive && request.finishedLoad == null &&
+                val keepRows = refresh.isActive && request.outcome == null &&
                     current != null && current.streams.isNotEmpty() &&
                     current.includesPlayed == request.includePlayed
                 if (!keepRows) {
@@ -259,7 +282,7 @@ class FeedViewModel(
             }
             .onFailure { failure = Failure(++lastId, it) }
         updateRows()
-        if (request.finishedLoad != null && content?.streams.orEmpty().none(::isNew)) {
+        if (request.outcome != null && content?.streams.orEmpty().none(::isNew)) {
             announceNewStreams = false
         }
         publish()
@@ -279,7 +302,7 @@ class FeedViewModel(
     private fun isNew(item: StreamWithState): Boolean =
         newSince != null && item.stream.uploadDate?.isAfter(newSince) != false
 
-    private class ContentRequest(val includePlayed: Boolean, val finishedLoad: FeedLoad?)
+    private class ContentRequest(val includePlayed: Boolean, val outcome: Outcome?)
 
     private class ContentResult(
         val request: ContentRequest,
@@ -310,7 +333,11 @@ class FeedViewModel(
             isRefreshing = refresh.isActive && (refresh.isVisible || !hasStreams),
             stage = (refresh as? FeedRefreshState.Loading)?.stage,
             subtitle = subtitle(hasStreams),
-            oldestUpdate = if (refresh.isActive) oldestUpdateBefore else updateStatus.oldestUpdate,
+            oldestUpdate = if (refresh is FeedRefreshState.Loading) {
+                trackedLoad?.oldestUpdateBefore
+            } else {
+                updateStatus?.oldestUpdate
+            },
             failure = failure,
             channelErrors = channelErrors,
             announceNewStreams = announceNewStreams && rows.any { it.isNew }
@@ -319,12 +346,13 @@ class FeedViewModel(
 
     private fun subtitle(hasStreams: Boolean): Subtitle {
         val loading = refresh as? FeedRefreshState.Loading
+        val notLoadedCount = updateStatus?.notLoadedCount ?: 0
         return when {
-            loading != null && loading.didWork ->
-                Subtitle.Refreshing(loading.stage, updateStatus.notLoadedCount)
+            loading != null && trackedLoad?.didWork == true ->
+                Subtitle.Refreshing(loading.stage, notLoadedCount)
             failure != null -> Subtitle.Failed
             hasStreams && rows.isEmpty() -> Subtitle.NoMatches
-            updateStatus.notLoadedCount > 0 -> Subtitle.NotLoaded(updateStatus.notLoadedCount)
+            notLoadedCount > 0 -> Subtitle.NotLoaded(notLoadedCount)
             else -> Subtitle.None
         }
     }

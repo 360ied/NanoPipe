@@ -43,6 +43,8 @@ FeedLoadService -> FeedLoadManager -> FeedLoadStatusStore --+
 - **New streams** are those uploaded after the oldest channel update before the
   last load that fetched something and was not cancelled. The mark is part of
   the row, so it survives filtering, recycling and rotation.
+  That date is remembered per load, as a load may outlast a timeout and the
+  next one may start before the content of the previous one is there.
 - **Notices** (retry snackbar, channel errors, "new items" button) are only
   shown by the visible tab. Channel errors count as handled once the user
   went through them, not when they were first shown.

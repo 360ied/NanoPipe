@@ -224,6 +224,61 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun screenOpenedDuringLoadMarksNewStreams() {
+        val load = store.begin(5)
+        load.fetchingChannels(1, 2)
+        repository.status = BehaviorProcessor.create()
+        val viewModel = viewModel()
+        assertNull(viewModel.state.oldestUpdate)
+
+        repository.status.onNext(UpdateStatus(0, lastUpdate))
+        settle()
+        assertEquals(lastUpdate, viewModel.state.oldestUpdate)
+
+        repository.streams = listOf(new, old)
+        repository.status.onNext(UpdateStatus(0, lastUpdate.plusDays(1)))
+        load.succeeded(emptyList(), false)
+        settle()
+        assertEquals(listOf(true, false), viewModel.state.rows.map { it.isNew })
+        assertTrue(viewModel.state.announceNewStreams)
+    }
+
+    @Test
+    fun nextLoadDoesNotTakeNewStreamsFromFinishedOne() {
+        val viewModel = viewModel()
+        repository.streams = listOf(new, old)
+        store.begin(5).apply { fetchingChannels(1, 1) }.succeeded(emptyList(), false)
+        // starts while the content of the first one is still being loaded
+        val next = store.begin(5)
+        next.cleaningUp()
+        settle()
+        assertEquals(listOf(true, false), viewModel.state.rows.map { it.isNew })
+        next.succeeded(emptyList(), false)
+        settle()
+        assertEquals(listOf(true, false), viewModel.state.rows.map { it.isNew })
+        assertTrue(viewModel.state.announceNewStreams)
+        assertFalse(viewModel.state.isRefreshing)
+    }
+
+    @Test
+    fun retryAfterTimeoutKeepsNewStreamsOfTheSameLoad() {
+        val viewModel = viewModel()
+        val load = store.begin(5)
+        load.fetchingChannels(1, 2)
+        repository.streams = listOf(new, old)
+        repository.status.onNext(UpdateStatus(1, lastUpdate.plusDays(1)))
+        scheduler.advanceTimeBy(61, TimeUnit.SECONDS)
+        assertEquals(Subtitle.Failed, viewModel.state.subtitle)
+
+        viewModel.onRefreshRequested()
+        load.cleaningUp()
+        load.succeeded(emptyList(), false)
+        settle()
+        assertEquals(listOf(true, false), viewModel.state.rows.map { it.isNew })
+        assertTrue(viewModel.state.announceNewStreams)
+    }
+
+    @Test
     fun brokenDatabaseKeepsRowsAndRecovers() {
         val viewModel = viewModel()
         repository.error = IllegalStateException("database")
@@ -303,7 +358,7 @@ class FeedViewModelTest {
         var streams = listOf(old)
         var error: Throwable? = null
         var lastIncludePlayed: Boolean? = null
-        val status = BehaviorProcessor.createDefault(UpdateStatus(0, lastUpdate))
+        var status = BehaviorProcessor.createDefault(UpdateStatus(0, lastUpdate))
 
         override var showPlayedItems = true
 

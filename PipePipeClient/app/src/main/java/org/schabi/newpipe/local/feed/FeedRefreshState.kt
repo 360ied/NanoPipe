@@ -13,9 +13,6 @@ sealed interface FeedRefreshState {
     /** Whether existing content should be presented as being refreshed. */
     val isVisible: Boolean get() = false
 
-    /** Whether at least one outdated channel was fetched, i.e. there may be new streams. */
-    val didWork: Boolean get() = false
-
     /** How long this state may last without any news before [onTimeout] has to be called. */
     val timeoutMillis: Long? get() = null
 
@@ -31,8 +28,7 @@ sealed interface FeedRefreshState {
     data class Loading(
         val loadId: Long,
         val stage: FeedLoad.Stage,
-        override val isVisible: Boolean,
-        override val didWork: Boolean
+        override val isVisible: Boolean
     ) : FeedRefreshState {
         override val isActive get() = true
         override val timeoutMillis get() = PROGRESS_TIMEOUT_MILLIS
@@ -45,8 +41,7 @@ sealed interface FeedRefreshState {
      */
     data class Failed(
         val error: Throwable,
-        val loadId: Long? = null,
-        override val didWork: Boolean = false
+        val loadId: Long? = null
     ) : FeedRefreshState
 
     /** Asking while a load is running doesn't start another one, but the user wants to see it. */
@@ -58,36 +53,27 @@ sealed interface FeedRefreshState {
 
     fun onProgress(loadId: Long, stage: FeedLoad.Stage): FeedRefreshState {
         val works = stage is FeedLoad.Stage.FetchingChannels
-        val continuesPrevious = !isAboutOtherLoad(loadId)
         return Loading(
             loadId,
             stage,
             // A load started elsewhere that finds nothing to do goes unnoticed. After a failure
             // it has to be visible, as it takes the failure back.
             isVisible = works || this is Requested || this is Failed ||
-                (continuesPrevious && isVisible),
-            didWork = works || (continuesPrevious && didWork)
+                (!isAboutOtherLoad(loadId) && isVisible)
         )
     }
 
     fun onSucceeded(loadId: Long): FeedRefreshState =
-        if (this is Loading && isAboutOtherLoad(loadId)) this else Idle
+        if (isAboutOtherLoad(loadId)) this else Idle
 
     fun onFailed(loadId: Long, error: Throwable): FeedRefreshState =
-        if (this is Loading && isAboutOtherLoad(loadId)) this else Failed(error, loadId)
+        if (isAboutOtherLoad(loadId)) this else Failed(error, loadId)
 
     fun onTimeout(error: Throwable): FeedRefreshState =
-        if (isActive) Failed(error, (this as? Loading)?.loadId, didWork) else this
+        if (isActive) Failed(error, (this as? Loading)?.loadId) else this
 
-    /** Whether progress of [loadId] is the first sign of a refresh, not part of the current one. */
-    fun isStartedBy(loadId: Long): Boolean =
-        this is Idle || (this is Failed && isAboutOtherLoad(loadId))
-
-    private fun isAboutOtherLoad(loadId: Long): Boolean = when (this) {
-        is Loading -> this.loadId != loadId
-        is Failed -> this.loadId != loadId
-        is Idle, is Requested -> false
-    }
+    private fun isAboutOtherLoad(loadId: Long): Boolean =
+        this is Loading && this.loadId != loadId
 
     companion object {
         const val REQUEST_TIMEOUT_MILLIS = 10_000L
