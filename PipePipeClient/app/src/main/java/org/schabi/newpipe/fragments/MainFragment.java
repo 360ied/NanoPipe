@@ -226,6 +226,11 @@ public class MainFragment extends BaseFragment
 
     private void updateTitleForTab(final int tabPosition) {
         setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        final ActionBar actionBar = activity.getSupportActionBar();
+        if (actionBar != null && actionBar.getCustomView() != null) {
+            // a toolbar filter takes the place of the title, and brings it back when closed
+            actionBar.setDisplayShowTitleEnabled(false);
+        }
     }
 
     private void updateTabLayoutPosition() {
@@ -282,13 +287,16 @@ public class MainFragment extends BaseFragment
     }
 
     private void closeToolbarFilterIfOpen() {
+        if (!isAdded()) {
+            return;
+        }
         for (final Fragment child : getChildFragmentManager().getFragments()) {
             // takes its field out of the action bar as soon as it is left, but keeps the search
             if (child instanceof FeedFragment && !child.isResumed()) {
                 ((FeedFragment) child).onBackPressed();
             }
         }
-        if (activity == null || activity.getSupportActionBar() == null
+        if (activity.getSupportActionBar() == null
                 || activity.getSupportActionBar().getCustomView() == null) {
             return;
         }
