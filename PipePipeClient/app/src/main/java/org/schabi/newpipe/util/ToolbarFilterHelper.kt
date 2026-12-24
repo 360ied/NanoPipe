@@ -14,15 +14,26 @@ import org.schabi.newpipe.R
 
 /**
  * Shows a text field in the action bar which locally filters the list of a fragment.
+ *
+ * @param onClosed called after the field has been closed by the user or by [close]
  */
-class ToolbarFilterHelper(
+class ToolbarFilterHelper @JvmOverloads constructor(
     private val activity: AppCompatActivity,
-    private val onFilterChanged: (String) -> Unit
+    private val onFilterChanged: (String) -> Unit,
+    private val onClosed: () -> Unit = {}
 ) {
+    private var ownView: View? = null
+    private var editText: EditText? = null
+
     val isActive: Boolean
         get() = activity.supportActionBar?.customView != null
 
-    fun open() {
+    /**
+     * @param initialText shown without calling [onFilterChanged]
+     * @param showKeyboard false when bringing back a field the user is not about to type in
+     */
+    @JvmOverloads
+    fun open(initialText: String = "", showKeyboard: Boolean = true) {
         val actionBar = activity.supportActionBar ?: return
         val customView = LayoutInflater.from(activity)
             .inflate(R.layout.local_playlist_search_toolbar, null, false)
@@ -35,6 +46,8 @@ class ToolbarFilterHelper(
         activity.invalidateOptionsMenu()
 
         val editText = customView.findViewById<EditText>(R.id.toolbar_search_edit_text_local)
+        editText.setText(initialText)
+        editText.setSelection(initialText.length)
         editText.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -49,19 +62,59 @@ class ToolbarFilterHelper(
                 editText.setText("")
             }
         }
-        editText.post { KeyboardUtil.showKeyboard(activity, editText) }
+        ownView = customView
+        this.editText = editText
+        if (showKeyboard) {
+            editText.post { KeyboardUtil.showKeyboard(activity, editText) }
+        }
     }
 
     fun close() {
-        val actionBar = activity.supportActionBar ?: return
-        if (actionBar.customView == null) {
+        if (!removeView()) {
             return
+        }
+        onFilterChanged("")
+        hideKeyboard()
+        onClosed()
+    }
+
+    /**
+     * Takes the field out of the shared action bar without touching the filter, for a fragment
+     * that stops being the visible one. Does nothing if another fragment took over the action bar.
+     */
+    fun detach() {
+        val view = ownView
+        if (view != null && activity.supportActionBar?.customView === view) {
+            hideKeyboard()
+            removeView()
+        }
+        ownView = null
+        editText = null
+    }
+
+    /** Leaves the text field, e.g. because the user touched the list. */
+    fun clearFocus() {
+        val field = editText ?: return
+        if (field.hasFocus()) {
+            KeyboardUtil.hideKeyboard(activity, field)
+        }
+    }
+
+    private fun removeView(): Boolean {
+        val actionBar = activity.supportActionBar ?: return false
+        if (actionBar.customView == null) {
+            return false
         }
         actionBar.customView = null
         actionBar.setDisplayShowCustomEnabled(false)
         actionBar.setDisplayShowTitleEnabled(true)
         activity.invalidateOptionsMenu()
-        onFilterChanged("")
+        ownView = null
+        editText = null
+        return true
+    }
+
+    private fun hideKeyboard() {
         val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
     }
