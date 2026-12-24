@@ -38,6 +38,7 @@ import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
+import org.schabi.newpipe.local.feed.FeedFragment;
 import org.schabi.newpipe.settings.tabs.Tab;
 import org.schabi.newpipe.settings.tabs.TabsManager;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -281,6 +282,12 @@ public class MainFragment extends BaseFragment
     }
 
     private void closeToolbarFilterIfOpen() {
+        for (final Fragment child : getChildFragmentManager().getFragments()) {
+            // takes its field out of the action bar as soon as it is left, but keeps the search
+            if (child instanceof FeedFragment && !child.isResumed()) {
+                ((FeedFragment) child).onBackPressed();
+            }
+        }
         if (activity == null || activity.getSupportActionBar() == null
                 || activity.getSupportActionBar().getCustomView() == null) {
             return;
