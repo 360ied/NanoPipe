@@ -1,5 +1,10 @@
 # What's New: non-blocking refresh (state-split design)
 
+> **Archived.** This is the design the non-blocking refresh was first built
+> from. The wanted behavior (§3) and the manual tests (§7) mostly still apply,
+> the described classes and slices do not. See [README.md](README.md) for how
+> it works now.
+
 How the What's New (`FeedFragment`) refresh path works today, why a
 refresh blanks the video list, and a proposed redesign that splits
 initial load from refresh so the list stays visible and interactive.
