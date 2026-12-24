@@ -170,7 +170,7 @@ class FeedViewModel(
             requestContent(load)
             return
         }
-        if (refresh is FeedRefreshState.Idle) {
+        if (refresh.isStartedBy(load.id)) {
             oldestUpdateBefore = updateStatus.oldestUpdate
         }
         failure = null

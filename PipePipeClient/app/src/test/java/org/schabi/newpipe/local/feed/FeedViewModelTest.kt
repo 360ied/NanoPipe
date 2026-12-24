@@ -203,6 +203,27 @@ class FeedViewModelTest {
     }
 
     @Test
+    fun loadAfterFailureOnlyMarksWhatIsNewSinceThen() {
+        val viewModel = viewModel()
+        store.begin(5).apply { fetchingChannels(1, 2) }.failed(RuntimeException())
+        settle()
+        // the channels are updated in the background, which finds a new stream
+        val background = lastUpdate.plusHours(2)
+        repository.streams = listOf(new, old)
+        repository.status.onNext(UpdateStatus(0, background))
+        settle()
+
+        val load = store.begin(5)
+        load.fetchingChannels(0, 2)
+        settle()
+        assertEquals(background, viewModel.state.oldestUpdate)
+        load.succeeded(emptyList(), false)
+        settle()
+        assertTrue(viewModel.state.rows.none { it.isNew })
+        assertFalse(viewModel.state.announceNewStreams)
+    }
+
+    @Test
     fun brokenDatabaseKeepsRowsAndRecovers() {
         val viewModel = viewModel()
         repository.error = IllegalStateException("database")

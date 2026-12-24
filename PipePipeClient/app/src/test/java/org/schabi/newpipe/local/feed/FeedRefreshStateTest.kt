@@ -63,17 +63,26 @@ class FeedRefreshStateTest {
         assertSame(loading, loading.onSucceeded(1))
         assertSame(loading, loading.onFailed(1, error))
         assertEquals(Idle, loading.onSucceeded(2))
-        assertEquals(Failed(error), loading.onFailed(2, error))
+        assertEquals(Failed(error, 2), loading.onFailed(2, error))
     }
 
     @Test
     fun timeoutIsTakenBackByLateProgress() {
         val failed = Requested.onProgress(1, fetching).onTimeout(error)
-        assertEquals(Failed(error, didWork = true), failed)
+        assertEquals(Failed(error, 1, didWork = true), failed)
         assertFalse(failed.isActive)
         assertTrue(failed.onProgress(1, Stage.CleaningUp).isVisible)
         assertEquals(Idle, failed.onSucceeded(1))
         assertEquals(Requested, failed.onRequested())
+    }
+
+    @Test
+    fun failedLoadIsNotContinuedByAnotherOne() {
+        val failed = Requested.onProgress(1, fetching).onFailed(1, error)
+        assertFalse(failed.isStartedBy(1))
+        assertTrue(failed.isStartedBy(2))
+        assertFalse(failed.onProgress(2, Stage.CleaningUp).didWork)
+        assertEquals(Idle, failed.onSucceeded(2))
     }
 
     @Test

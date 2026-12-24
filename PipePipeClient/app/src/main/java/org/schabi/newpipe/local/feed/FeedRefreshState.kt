@@ -38,9 +38,14 @@ sealed interface FeedRefreshState {
         override val timeoutMillis get() = PROGRESS_TIMEOUT_MILLIS
     }
 
-    /** Lasts until the next refresh, or until news about the presumably dead load arrive. */
+    /**
+     * Lasts until the next refresh, or until news about the presumably dead load arrive.
+     *
+     * @property loadId null if the service did not even start a load
+     */
     data class Failed(
         val error: Throwable,
+        val loadId: Long? = null,
         override val didWork: Boolean = false
     ) : FeedRefreshState
 
@@ -53,8 +58,7 @@ sealed interface FeedRefreshState {
 
     fun onProgress(loadId: Long, stage: FeedLoad.Stage): FeedRefreshState {
         val works = stage is FeedLoad.Stage.FetchingChannels
-        val previous = this as? Loading
-        val continuesPrevious = previous == null || previous.loadId == loadId
+        val continuesPrevious = !isAboutOtherLoad(loadId)
         return Loading(
             loadId,
             stage,
@@ -67,15 +71,23 @@ sealed interface FeedRefreshState {
     }
 
     fun onSucceeded(loadId: Long): FeedRefreshState =
-        if (isAboutOtherLoad(loadId)) this else Idle
+        if (this is Loading && isAboutOtherLoad(loadId)) this else Idle
 
     fun onFailed(loadId: Long, error: Throwable): FeedRefreshState =
-        if (isAboutOtherLoad(loadId)) this else Failed(error)
+        if (this is Loading && isAboutOtherLoad(loadId)) this else Failed(error, loadId)
 
     fun onTimeout(error: Throwable): FeedRefreshState =
-        if (isActive) Failed(error, didWork) else this
+        if (isActive) Failed(error, (this as? Loading)?.loadId, didWork) else this
 
-    private fun isAboutOtherLoad(loadId: Long) = this is Loading && this.loadId != loadId
+    /** Whether progress of [loadId] is the first sign of a refresh, not part of the current one. */
+    fun isStartedBy(loadId: Long): Boolean =
+        this is Idle || (this is Failed && isAboutOtherLoad(loadId))
+
+    private fun isAboutOtherLoad(loadId: Long): Boolean = when (this) {
+        is Loading -> this.loadId != loadId
+        is Failed -> this.loadId != loadId
+        is Idle, is Requested -> false
+    }
 
     companion object {
         const val REQUEST_TIMEOUT_MILLIS = 10_000L
