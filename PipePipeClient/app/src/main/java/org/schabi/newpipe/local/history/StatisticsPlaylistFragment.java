@@ -70,6 +70,8 @@ public class StatisticsPlaylistFragment
     private HistoryRecordManager recordManager;
     private EditText editText;
     private View searchClear;
+    /** The search field this fragment put into the shared action bar. */
+    private View searchToolbar;
     private TextWatcher textWatcher = new TextWatcher() {
         @Override
         public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -194,6 +196,7 @@ public class StatisticsPlaylistFragment
         } else if (item.getItemId() == R.id.action_search_local) {
             ActionBar actionBar = activity.getSupportActionBar();
             View customView = getLayoutInflater().inflate(R.layout.local_playlist_search_toolbar, null, false);
+            searchToolbar = customView;
             assert actionBar != null;
             actionBar.setDisplayShowTitleEnabled(false);
             actionBar.setCustomView(customView, new ActionBar.LayoutParams(
@@ -263,9 +266,12 @@ public class StatisticsPlaylistFragment
     public void onDestroyView() {
         super.onDestroyView();
 
-        if(Objects.requireNonNull(activity.getSupportActionBar()).getCustomView() != null){
+        // the next fragment is already resumed and might have put its own view there
+        if (searchToolbar != null && searchToolbar
+                == Objects.requireNonNull(activity.getSupportActionBar()).getCustomView()) {
             destroyCustomViewInActionBar();
         }
+        searchToolbar = null;
 
         if (itemListAdapter != null) {
             itemListAdapter.unsetSelectedListener();

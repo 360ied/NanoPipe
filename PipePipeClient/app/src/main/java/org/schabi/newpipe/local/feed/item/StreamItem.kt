@@ -1,7 +1,9 @@
 package org.schabi.newpipe.local.feed.item
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.LayerDrawable
 import android.text.TextUtils
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -21,11 +23,12 @@ import org.schabi.newpipe.util.PicassoHelper
 import org.schabi.newpipe.util.StreamTypeUtil
 import org.schabi.newpipe.util.ThemeHelper
 import java.util.concurrent.TimeUnit
-import java.util.function.Consumer
 
 data class StreamItem(
     val streamWithState: StreamWithState,
-    var itemVersion: ItemVersion = ItemVersion.NORMAL
+    val itemVersion: ItemVersion = ItemVersion.NORMAL,
+    /** New streams stand out from the others. */
+    val isNew: Boolean = false
 ) : BindableItem<ListStreamItemBinding>() {
     companion object {
         const val UPDATE_RELATIVE_TIME = 1
@@ -37,12 +40,6 @@ data class StreamItem(
 
     private val stream: StreamEntity = streamWithState.stream
     private val stateProgressTime: Long? = streamWithState.stateProgressMillis
-
-    /**
-     * Will be executed at the end of the [StreamItem.bind] (with (ListStreamItemBinding,Int)).
-     * Can be used e.g. for highlighting a item.
-     */
-    var execBindEnd: Consumer<ListStreamItemBinding>? = null
 
     override fun getId(): Long = stream.uid
 
@@ -69,6 +66,23 @@ data class StreamItem(
         }
 
         super.bind(viewBinding, position, payloads)
+    }
+
+    /** Always sets both variants, as the views are recycled. */
+    private fun bindHighlight(viewBinding: ListStreamItemBinding) {
+        val context = viewBinding.root.context
+        val selectable =
+            ThemeHelper.resolveDrawable(context, android.R.attr.selectableItemBackground)
+        viewBinding.itemRoot.background = if (isNew) {
+            // Merge the drawables together. Otherwise we would lose the "select" effect
+            LayerDrawable(
+                arrayOf(ThemeHelper.resolveDrawable(context, R.attr.dashed_border), selectable)
+            )
+        } else {
+            selectable
+        }
+        viewBinding.itemVideoTitleView.typeface =
+            if (isNew) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
 
     private fun bindSelection(viewBinding: ListStreamItemBinding) {
@@ -136,7 +150,7 @@ data class StreamItem(
         viewBinding.itemAdditionalDetails.text =
             getStreamInfoDetailLine(viewBinding.itemAdditionalDetails.context)
 
-        execBindEnd?.accept(viewBinding)
+        bindHighlight(viewBinding)
         bindSelection(viewBinding)
     }
 
