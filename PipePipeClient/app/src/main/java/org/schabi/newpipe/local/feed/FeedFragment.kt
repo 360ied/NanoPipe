@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.Snackbar
 import com.xwray.groupie.GroupieAdapter
 import com.xwray.groupie.Item
+import com.xwray.groupie.OnAsyncUpdateListener
 import com.xwray.groupie.OnItemClickListener
 import com.xwray.groupie.OnItemLongClickListener
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -121,6 +122,7 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
     private lateinit var unavailableChannelsPrompt: UnavailableChannelsPrompt
     private var items: List<StreamItem> = emptyList()
     private var renderedState: FeedUiState? = null
+    private var scrollToTopAfterUpdate = false
     private var shownFailureId: Int? = null
     private var shownChannelErrorsId: Int? = null
     private var retrySnackbar: Snackbar? = null
@@ -243,6 +245,7 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
         items = emptyList()
         renderedState = null
+        scrollToTopAfterUpdate = false
         shownFailureId = null
         shownChannelErrorsId = null
 
@@ -282,9 +285,11 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
     private fun setupListViewMode() {
         // does everything needed to setup the layouts for grid or list modes
+        val scrollPosition = feedBinding.itemsList.layoutManager?.onSaveInstanceState()
         groupAdapter.spanCount = if (shouldUseGridLayout(context)) getGridSpanCountStreams(context) else 1
         feedBinding.itemsList.layoutManager = GridLayoutManager(requireContext(), groupAdapter.spanCount).apply {
             spanSizeLookup = groupAdapter.spanSizeLookup
+            scrollPosition?.let(::onRestoreInstanceState)
         }
     }
 
@@ -548,13 +553,18 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
                 isItemSelected = selection.isSelected(id)
             }
         }
-        // Outdated updates are dropped by the adapter if there is a newer one.
-        groupAdapter.updateAsync(items, false) {
-            if (scrollToTop) {
-                _feedBinding?.itemsList?.scrollToPosition(0)
-            }
-        }
+        scrollToTopAfterUpdate = scrollToTopAfterUpdate || scrollToTop
+        // An update is dropped without calling the listener if there is a newer one.
+        groupAdapter.updateAsync(items, false, rowsUpdateListener)
         feedBinding.playlistControl.root.isVisible = items.isNotEmpty()
+    }
+
+    /** Has to be a field, as the adapter only keeps a weak reference to it. */
+    private val rowsUpdateListener = OnAsyncUpdateListener {
+        if (scrollToTopAfterUpdate) {
+            scrollToTopAfterUpdate = false
+            _feedBinding?.itemsList?.scrollToPosition(0)
+        }
     }
 
     /** The progress in the middle of the otherwise empty screen. */
