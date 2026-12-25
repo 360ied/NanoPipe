@@ -18,12 +18,6 @@ public final class YoutubeSearchQueryHandlerFactory extends SearchQueryHandlerFa
     public static final String CHANNELS = "channels";
     public static final String PLAYLISTS = "playlists";
 
-    public static final String MUSIC_SONGS = "music_songs";
-    public static final String MUSIC_VIDEOS = "music_videos";
-    public static final String MUSIC_ALBUMS = "music_albums";
-    public static final String MUSIC_PLAYLISTS = "music_playlists";
-    public static final String MUSIC_ARTISTS = "music_artists";
-
     private final YoutubeFilters searchFilters = new YoutubeFilters();
 
     private static YoutubeSearchQueryHandlerFactory instance = null;

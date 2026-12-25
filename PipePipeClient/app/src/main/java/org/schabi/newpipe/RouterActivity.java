@@ -55,7 +55,6 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlaylistPlayQueue;
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -64,7 +63,6 @@ import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.urlfinder.UrlFinder;
-import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -412,10 +410,6 @@ public class RouterActivity extends AppCompatActivity {
         selectedPreviously = selectedRadioPosition;
 
         alertDialogChoice.show();
-
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(alertDialogChoice);
-        }
     }
 
     private List<AdapterChoiceItem> getChoicesForService(final StreamingService service,

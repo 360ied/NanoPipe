@@ -23,8 +23,6 @@ final class ClientsConstants {
 
     // WEB_REMIX (YouTube Music) client fields
 
-    static final String WEB_REMIX_CLIENT_ID = "67";
-    static final String WEB_REMIX_CLIENT_NAME = "WEB_REMIX";
     static final String WEB_REMIX_HARDCODED_CLIENT_VERSION = "1.20250122.01.00";
 
     // TVHTML5 (YouTube on TVs and consoles using HTML5) client fields

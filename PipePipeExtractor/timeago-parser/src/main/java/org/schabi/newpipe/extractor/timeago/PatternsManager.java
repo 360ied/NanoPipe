@@ -1,31 +1,30 @@
 package org.schabi.newpipe.extractor.timeago;
 
+import org.schabi.newpipe.extractor.timeago.patterns.en;
+import org.schabi.newpipe.extractor.timeago.patterns.zu;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.lang.reflect.InvocationTargetException;
 
-public class PatternsManager {
+public final class PatternsManager {
+    private PatternsManager() {
+    }
+
     /**
-     * Return an holder object containing all the patterns array.
+     * Return the patterns of a language. YouTube is asked for Zulu, so that it does not translate
+     * video titles. English is needed for the dates of premieres.
      *
-     * @return an object containing the patterns. If not existent, {@code null}.
+     * @return the patterns, or {@code null} if the language is not supported.
      */
     @Nullable
-    public static PatternsHolder getPatterns(@Nonnull String languageCode, @Nullable String countryCode) {
-        final String targetLocalizationClassName = languageCode +
-                (countryCode == null || countryCode.isEmpty() ? "" : "_" + countryCode);
-
-        try {
-            final Class<?> targetClass = Class.forName(
-                    "org.schabi.newpipe.extractor.timeago.patterns." + targetLocalizationClassName);
-
-            return (PatternsHolder) targetClass.getDeclaredMethod("getInstance").invoke(null);
-        } catch (ClassNotFoundException ignored) {
-            // Target localization is not supported
-        } catch (IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
-            e.printStackTrace();
+    public static PatternsHolder getPatterns(@Nonnull final String languageCode) {
+        switch (languageCode) {
+            case "en":
+                return en.getInstance();
+            case "zu":
+                return zu.getInstance();
+            default:
+                return null;
         }
-
-        return null;
     }
 }

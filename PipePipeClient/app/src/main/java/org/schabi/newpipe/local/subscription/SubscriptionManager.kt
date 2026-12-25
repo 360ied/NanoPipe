@@ -5,17 +5,11 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
-import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionDAO
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
-import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.feed.FeedInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.feed.service.FeedUpdateInfo
-import org.schabi.newpipe.util.ExtractorHelper
 
 class SubscriptionManager(context: Context) {
     private val database = NewPipeDatabase.getInstance(context)
@@ -48,21 +42,6 @@ class SubscriptionManager(context: Context) {
                 feedDatabaseManager.upsertAll(it.uid, info.relatedItems)
             }
         }
-
-    fun updateNotificationMode(serviceId: Int, url: String, @NotificationMode mode: Int): Completable {
-        return subscriptionTable().getSubscription(serviceId, url)
-            .flatMapCompletable { entity: SubscriptionEntity ->
-                Completable.fromAction {
-                    entity.notificationMode = mode
-                    subscriptionTable().update(entity)
-                }.apply {
-                    if (mode != NotificationMode.DISABLED) {
-                        // notifications have just been enabled, mark all streams as "old"
-                        andThen(rememberAllStreams(entity))
-                    }
-                }
-            }
-    }
 
     /**
      * @return false if the subscription no longer exists (e.g. removed while the feed was updating)
@@ -111,13 +90,4 @@ class SubscriptionManager(context: Context) {
      * they will be considered as "old"/"already seen" streams and the user will never be notified
      * about any one of them.
      */
-    private fun rememberAllStreams(subscription: SubscriptionEntity): Completable {
-        return ExtractorHelper.getChannelInfo(subscription.serviceId, subscription.url, false)
-            .map { channel -> channel.relatedItems.map { stream -> StreamEntity(stream) } }
-            .flatMapCompletable { entities ->
-                Completable.fromAction {
-                    database.streamDAO().upsertAll(entities)
-                }
-            }.onErrorComplete()
-    }
 }

@@ -37,7 +37,6 @@ import org.schabi.newpipe.util.OnClickGesture;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.util.external_communication.TextLinkifier;
 import org.schabi.newpipe.util.service_display.LocalizationService;
-import org.schabi.newpipe.views.NewPipeRecyclerView;
 
 import java.util.*;
 
@@ -201,7 +200,7 @@ public class DescriptionFragment extends StateSaverFragment {
         }
 
         binding.detailStaffsToggleButton.setOnClickListener(v -> {
-            NewPipeRecyclerView recyclerView = binding.detailStaffListRecyclerView;
+            RecyclerView recyclerView = binding.detailStaffListRecyclerView;
             recyclerView.setVisibility(recyclerView.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
 
             ImageView toggleButton = binding.detailStaffsToggleButton;

@@ -21,8 +21,6 @@ import androidx.preference.PreferenceManager;
 import com.google.android.material.tabs.TabLayout;
 
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.database.subscription.NotificationMode;
-import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.databinding.FragmentChannelBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
@@ -36,8 +34,6 @@ import org.schabi.newpipe.extractor.search.filter.Filter;
 import org.schabi.newpipe.extractor.search.filter.FilterItem;
 import org.schabi.newpipe.fragments.BaseStateFragment;
 import org.schabi.newpipe.fragments.detail.TabAdapter;
-import org.schabi.newpipe.local.feed.notifications.NotificationHelper;
-import org.schabi.newpipe.local.subscription.SubscriptionManager;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ExtractorHelper;
@@ -47,15 +43,11 @@ import org.schabi.newpipe.util.external_communication.ShareUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.core.Observable;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
-import io.reactivex.rxjava3.functions.Consumer;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class ChannelFragment extends BaseStateFragment<ChannelInfo>
@@ -68,12 +60,8 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
     private ChannelInfo currentInfo;
     private Disposable currentWorker;
-    private Disposable subscriptionMonitor;
-    private final CompositeDisposable disposables = new CompositeDisposable();
-    private SubscriptionManager subscriptionManager;
     private int lastTab;
 
-    private MenuItem menuNotifyButton;
     private MenuItem menuSearchButton;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -119,7 +107,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
     @Override
     public void onAttach(final @NonNull Context context) {
         super.onAttach(context);
-        subscriptionManager = new SubscriptionManager(activity);
     }
 
     @Override
@@ -164,10 +151,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         if (currentWorker != null) {
             currentWorker.dispose();
         }
-        if (subscriptionMonitor != null) {
-            subscriptionMonitor.dispose();
-        }
-        disposables.clear();
         binding = null;
     }
 
@@ -185,19 +168,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
             Log.d(TAG, "onCreateOptionsMenu() called with: "
                     + "menu = [" + menu + "], inflater = [" + inflater + "]");
         }
-        menuNotifyButton = menu.findItem(R.id.menu_item_notify);
         menuSearchButton = menu.findItem(R.id.menu_item_search);
         updateSearchButton();
-        monitorSubscription();
     }
 
     @Override
     public boolean onOptionsItemSelected(final MenuItem item) {
-        if (item.getItemId() == R.id.menu_item_notify) {
-            final boolean value = !item.isChecked();
-            item.setEnabled(false);
-            setNotify(value);
-        } else if (item.getItemId() == R.id.action_settings) {
+        if (item.getItemId() == R.id.action_settings) {
             NavigationHelper.openSettings(requireContext());
         } else if (item.getItemId() == R.id.menu_item_search) {
             if (currentInfo != null) {
@@ -243,62 +220,6 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         } catch (final Exception e) {
             return false;
         }
-    }
-
-    private void monitorSubscription() {
-        if (currentInfo != null) {
-            final Observable<List<SubscriptionEntity>> observable = subscriptionManager
-                    .subscriptionTable()
-                    .getSubscriptionFlowable(currentInfo.getServiceId(), currentInfo.getUrl())
-                    .toObservable();
-
-            if (subscriptionMonitor != null) {
-                subscriptionMonitor.dispose();
-            }
-            subscriptionMonitor = observable
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(getSubscribeUpdateMonitor());
-        }
-    }
-
-    private Consumer<List<SubscriptionEntity>> getSubscribeUpdateMonitor() {
-        return (List<SubscriptionEntity> subscriptionEntities) -> {
-            if (subscriptionEntities.isEmpty()) {
-                updateNotifyButton(null);
-            } else {
-                final SubscriptionEntity subscription = subscriptionEntities.get(0);
-                updateNotifyButton(subscription);
-            }
-        };
-    }
-
-    private void updateNotifyButton(@Nullable final SubscriptionEntity subscription) {
-        if (menuNotifyButton == null) {
-            return;
-        }
-        if (subscription != null) {
-            menuNotifyButton.setEnabled(
-                    NotificationHelper.areNewStreamsNotificationsEnabled(requireContext())
-            );
-            menuNotifyButton.setChecked(
-                    subscription.getNotificationMode() == NotificationMode.ENABLED
-            );
-        }
-
-        menuNotifyButton.setVisible(subscription != null);
-    }
-
-    private void setNotify(final boolean isEnabled) {
-        disposables.add(
-                subscriptionManager
-                        .updateNotificationMode(
-                                currentInfo.getServiceId(),
-                                currentInfo.getUrl(),
-                                isEnabled ? NotificationMode.ENABLED : NotificationMode.DISABLED)
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe()
-        );
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -452,6 +373,5 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
 
         updateTabs();
         updateSearchButton();
-        monitorSubscription();
     }
 }

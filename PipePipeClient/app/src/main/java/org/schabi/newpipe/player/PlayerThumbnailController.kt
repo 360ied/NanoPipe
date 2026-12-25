@@ -119,7 +119,7 @@ class PlayerThumbnailController(private val player: Player) {
     /**
      * Calculate the maximum allowed height for the end screen, following the rules documented on
      * [Player.updateEndScreenThumbnail]. The result is the smaller of the thumbnail height and the
-     * screen height (minus the video info height on TVs and tablets in landscape).
+     * screen height (minus the video info height on tablets in landscape).
      */
     private fun calculateMaxEndScreenThumbnailHeight(): Float {
         val displayMetrics = DisplayMetrics()
@@ -128,11 +128,7 @@ class PlayerThumbnailController(private val player: Player) {
         val screenHeight = displayMetrics.heightPixels.toFloat()
         val thumbnail = currentThumbnail!!
 
-        return if (DeviceUtils.isTv(player.context) && !player.isFullscreen) {
-            val videoInfoHeight = DeviceUtils.dpToPx(85, player.context)
-                + DeviceUtils.spToPx(16, player.context)
-            minOf(thumbnail.height.toFloat(), screenHeight - videoInfoHeight)
-        } else if (DeviceUtils.isTablet(player.context)
+        return if (DeviceUtils.isTablet(player.context)
             && player.service.isLandscape && !player.isFullscreen
         ) {
             val videoInfoHeight = DeviceUtils.dpToPx(85, player.context)

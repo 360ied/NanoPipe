@@ -93,10 +93,7 @@ import io.reactivex.rxjava3.subjects.PublishSubject;
 
 public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.InfoItemsPage<?>>
         implements BackPressable, SearchFilterLogic.Callback, SearchFilterDialog.Callback {
-    private static final String YOUTUBE_MUSIC_FILTER_PREFIX = "music_";
     private static final String SEARCH_FILTER_LAST_SERVICE_KEY = "search_filter_last_service";
-    private static final String SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX =
-            "search_filter_last_ui_service_";
     private static final String SEARCH_FILTER_CONTENT_KEY_PREFIX = "search_filter_content_";
     private static final String SEARCH_FILTER_SORT_KEY_PREFIX = "search_filter_sort_";
 
@@ -174,7 +171,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private View searchSubmit;
 
     private SearchFilterUI searchFilterUi;
-    private boolean isTv;
     private boolean useOldSearchFilter;
 
     private boolean suggestionsPanelVisible = false;
@@ -294,9 +290,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         suggestionListAdapter = new SuggestionListAdapter(activity);
         historyRecordManager = new HistoryRecordManager(context);
 
-        isTv = DeviceUtils.isTv(context);
-
-        useOldSearchFilter = isTv || prefs.getBoolean(
+        useOldSearchFilter = prefs.getBoolean(
                 context.getString(R.string.use_old_search_filter_key), false);
     }
 
@@ -714,9 +708,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
             if ((showLocalSuggestions || showRemoteSuggestions) && !isErrorPanelVisible()) {
                 showSuggestionsPanel();
-            }
-            if (DeviceUtils.isTv(getContext())) {
-                showKeyboardSearch();
             }
         });
 
@@ -1159,7 +1150,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         selectedContentFilter = (ArrayList<FilterItem>) theSelectedContentFilter;
         selectedSortFilter = (ArrayList<FilterItem>) theSelectedSortFilter;
         if (!isInit) {
-            savePersistedSearchFilters(getCurrentSearchFilterUiServiceId(),
+            savePersistedSearchFilters(serviceId,
                     getFilterIds(selectedContentFilter), getFilterIds(selectedSortFilter));
         }
     }
@@ -1171,11 +1162,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         final String currentQuery = searchEditText == null
                 ? searchString
                 : searchEditText.getText().toString();
-        final int resolvedServiceId = selectedServiceId == SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID
-                ? ServiceList.YouTube.getServiceId()
-                : selectedServiceId;
-        final boolean serviceChanged = serviceId != resolvedServiceId;
-        serviceId = resolvedServiceId;
+        final boolean serviceChanged = serviceId != selectedServiceId;
+        serviceId = selectedServiceId;
         updateService();
 
         userSelectedContentFilterList = new ArrayList<>();
@@ -1261,8 +1249,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return;
         }
 
-        final int filterServiceId = getPersistedSearchFilterUiServiceId(prefs);
-        final String contentKey = getSearchFilterContentKey(filterServiceId);
+        final String contentKey = getSearchFilterContentKey(serviceId);
         if (!prefs.contains(contentKey)) {
             return;
         }
@@ -1270,17 +1257,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         userSelectedContentFilterList = new ArrayList<>();
         userSelectedContentFilterList.add(prefs.getInt(contentKey, 0));
         userSelectedSortFilterList = deserializeFilterIds(
-                prefs.getString(getSearchFilterSortKey(filterServiceId), ""));
-    }
-
-    private int getPersistedSearchFilterUiServiceId(final SharedPreferences prefs) {
-        int filterServiceId = prefs.getInt(
-                SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX + serviceId, serviceId);
-        if (serviceId != ServiceList.YouTube.getServiceId()
-                && filterServiceId == SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID) {
-            filterServiceId = serviceId;
-        }
-        return filterServiceId;
+                prefs.getString(getSearchFilterSortKey(serviceId), ""));
     }
 
     private void savePersistedSearchFilters(final int filterServiceId,
@@ -1291,26 +1268,15 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             return;
         }
 
-        final int resolvedServiceId = filterServiceId == SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID
-                ? ServiceList.YouTube.getServiceId()
-                : filterServiceId;
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         if (!shouldRememberSearchFilters(prefs)) {
             return;
         }
         final SharedPreferences.Editor editor = prefs.edit();
-        editor.putInt(SEARCH_FILTER_LAST_SERVICE_KEY, resolvedServiceId);
-        editor.putInt(SEARCH_FILTER_LAST_UI_SERVICE_KEY_PREFIX + resolvedServiceId,
-                filterServiceId);
+        editor.putInt(SEARCH_FILTER_LAST_SERVICE_KEY, filterServiceId);
         editor.putInt(getSearchFilterContentKey(filterServiceId), contentFilterIds.get(0));
         editor.putString(getSearchFilterSortKey(filterServiceId), serializeFilterIds(sortFilterIds));
         editor.apply();
-    }
-
-    private int getCurrentSearchFilterUiServiceId() {
-        return shouldUseYoutubeMusicUiService()
-                ? SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID
-                : serviceId;
     }
 
     private static String getSearchFilterContentKey(final int filterServiceId) {
@@ -1385,14 +1351,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                 .thenComparing(streamingService -> streamingService.getServiceInfo().getName()));
         for (final StreamingService streamingService : sortedServices) {
             serviceIds.add(streamingService.getServiceId());
-            if (streamingService.getServiceId() == ServiceList.YouTube.getServiceId()) {
-                serviceIds.add(SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID);
-            }
         }
-
-        final int dialogServiceId = shouldUseYoutubeMusicUiService()
-                ? SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID
-                : serviceId;
 
         final int selectedContentFilterId = selectedContentFilter.isEmpty()
                 ? -1
@@ -1406,20 +1365,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         SearchFilterDialog.newInstance(
                 serviceIds,
-                dialogServiceId,
+                serviceId,
                 selectedContentFilterId,
                 selectedSortFilterIds,
                 currentQuery
         ).show(getChildFragmentManager(), SearchFilterDialog.TAG);
-    }
-
-    private boolean shouldUseYoutubeMusicUiService() {
-        if (serviceId != ServiceList.YouTube.getServiceId() || selectedContentFilter.isEmpty()) {
-            return false;
-        }
-
-        final String filterName = selectedContentFilter.get(0).getName();
-        return filterName != null && filterName.startsWith(YOUTUBE_MUSIC_FILTER_PREFIX);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

@@ -17,7 +17,6 @@
 #}
 
 -dontobfuscate
--keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }
 -keep class org.ocpsoft.prettytime.i18n.** { *; }
 
 -keep class com.google.android.exoplayer2.** { *; }
@@ -40,14 +39,10 @@
     private void readObject(java.io.ObjectInputStream);
 }
 
-# for some reason NotificationModeConfigFragment wasn't kept (only referenced in a preference xml)
--keep class org.schabi.newpipe.settings.notifications.** { *; }
-
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep @androidx.room.Database class * { *; }
--keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -dontwarn androidx.room.paging.**
 
 -keep class org.json.JSONException { *; }

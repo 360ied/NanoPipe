@@ -10,7 +10,6 @@ import org.schabi.newpipe.database.feed.model.FeedEntity
 import org.schabi.newpipe.database.feed.model.FeedLastUpdatedEntity
 import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.stream.model.StreamEntity
-import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 import java.time.LocalDate
@@ -37,11 +36,6 @@ class FeedDatabaseManager(context: Context) {
 
     fun outdatedSubscriptions(outdatedThreshold: OffsetDateTime) = feedTable.getAllOutdated(outdatedThreshold)
 
-    fun outdatedSubscriptionsWithNotificationMode(
-        outdatedThreshold: OffsetDateTime,
-        @NotificationMode notificationMode: Int
-    ) = feedTable.getOutdatedWithNotificationMode(outdatedThreshold, notificationMode)
-
     fun notLoadedCount(): Flowable<Long> = feedTable.notLoadedCount()
 
     fun oldestSubscriptionUpdate(): Flowable<List<OffsetDateTime>> =
@@ -49,10 +43,6 @@ class FeedDatabaseManager(context: Context) {
 
     fun markAsOutdated(subscriptionId: Long) = feedTable
         .setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, null))
-
-    fun doesStreamExist(stream: StreamInfoItem): Boolean {
-        return streamTable.exists(stream.serviceId, stream.url)
-    }
 
     fun upsertAll(
         subscriptionId: Long,

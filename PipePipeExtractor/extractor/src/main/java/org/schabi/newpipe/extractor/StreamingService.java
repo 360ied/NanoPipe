@@ -260,21 +260,6 @@ public abstract class StreamingService {
 
     /**
      * Must create a new instance of a StreamExtractor implementation.
-     *    public void setYtdlpConfig(String ytdlpConfig) {
-        this.ytdlpConfig = ytdlpConfig;
-    }
-
-    public String getYtdlpConfig() {
-        return ytdlpConfig;
-    }
-
-    public void setYtdlpEnabled(boolean ytdlpEnabled) {
-        this.ytdlpEnabled = ytdlpEnabled;
-    }
-
-    public boolean isYtdlpEnabled() {
-        return ytdlpEnabled;
-    }
      * @param linkHandler is pointing to the stream which should be handled by this new instance.
      * @return a new StreamExtractor
      */
@@ -448,9 +433,6 @@ public abstract class StreamingService {
 
     /**
      * Get an instance of the time ago parser using the patterns related to the passed localization.
-     * <br><br>
-     * Just like {@link #getLocalization()}, it will also try to fallback to a less specific
-     * localization if the exact one is not available/supported.
      *
      * @throws IllegalArgumentException if the localization is not supported (parsing patterns are
      *                                  not present).
@@ -460,17 +442,6 @@ public abstract class StreamingService {
 
         if (targetParser != null) {
             return targetParser;
-        }
-
-        if (!localization.getCountryCode().isEmpty()) {
-            final Localization lessSpecificLocalization
-                    = new Localization(localization.getLanguageCode());
-            final TimeAgoParser lessSpecificParser
-                    = TimeAgoPatternsManager.getTimeAgoParserFor(lessSpecificLocalization);
-
-            if (lessSpecificParser != null) {
-                return lessSpecificParser;
-            }
         }
 
         throw new IllegalArgumentException(

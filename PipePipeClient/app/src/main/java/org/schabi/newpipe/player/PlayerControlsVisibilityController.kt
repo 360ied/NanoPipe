@@ -61,11 +61,6 @@ class PlayerControlsVisibilityController(private val player: Player) {
         showSystemUIPartially()
 
         val binding = player.binding
-        val hideTime = if (binding.playbackControlRoot.isInTouchMode) {
-            Player.DEFAULT_CONTROLS_HIDE_TIME
-        } else {
-            Player.DPAD_CONTROLS_HIDE_TIME
-        }
 
         showHideShadow(true, Player.DEFAULT_CONTROLS_DURATION.toLong())
         binding.playbackControlRoot.animate(
@@ -73,7 +68,12 @@ class PlayerControlsVisibilityController(private val player: Player) {
             Player.DEFAULT_CONTROLS_DURATION.toLong(),
             AnimationType.ALPHA,
             0L
-        ) { hideControls(Player.DEFAULT_CONTROLS_DURATION.toLong(), hideTime.toLong()) }
+        ) {
+            hideControls(
+                Player.DEFAULT_CONTROLS_DURATION.toLong(),
+                Player.DEFAULT_CONTROLS_HIDE_TIME.toLong()
+            )
+        }
     }
 
     fun showControls(duration: Long) {

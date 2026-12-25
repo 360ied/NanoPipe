@@ -31,6 +31,7 @@ public final class Migrations {
     public static final int DB_VER_901 = 901;
     public static final int DB_VER_902 = 902;
     public static final int DB_VER_903 = 903;
+    public static final int DB_VER_904 = 904;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -461,6 +462,28 @@ public final class Migrations {
             // Channel groups were removed. The join table refers to the groups, so it goes first.
             database.execSQL("DROP TABLE IF EXISTS `feed_group_subscription_join`");
             database.execSQL("DROP TABLE IF EXISTS `feed_group`");
+        }
+    };
+
+    public static final Migration MIGRATION_903_904 = new Migration(DB_VER_903, DB_VER_904) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            // Notifications about new streams were removed, and the column notification_mode with
+            // them. Older SQLite versions cannot drop a column, so the table is created again.
+            // Room does not enable foreign keys before the migrations are done, so dropping the
+            // table does not delete the feed entries referring to it.
+            database.execSQL("CREATE TABLE `subscriptions_tmp` "
+                    + "(`uid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`service_id` INTEGER NOT NULL, `url` TEXT, `name` TEXT, "
+                    + "`avatar_url` TEXT, `subscriber_count` INTEGER, `description` TEXT)");
+            database.execSQL("INSERT INTO `subscriptions_tmp` (`uid`, `service_id`, `url`, "
+                    + "`name`, `avatar_url`, `subscriber_count`, `description`) "
+                    + "SELECT `uid`, `service_id`, `url`, `name`, `avatar_url`, "
+                    + "`subscriber_count`, `description` FROM `subscriptions`");
+            database.execSQL("DROP TABLE `subscriptions`");
+            database.execSQL("ALTER TABLE `subscriptions_tmp` RENAME TO `subscriptions`");
+            database.execSQL("CREATE UNIQUE INDEX `index_subscriptions_service_id_url` "
+                    + "ON `subscriptions` (`service_id`, `url`)");
         }
     };
 

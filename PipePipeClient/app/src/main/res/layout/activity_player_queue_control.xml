@@ -117,7 +117,7 @@
             tools:text="1:06:29" />
 
 
-        <org.schabi.newpipe.views.FocusAwareSeekBar
+        <org.schabi.newpipe.views.MarkableSeekBar
             android:id="@+id/seek_bar"
             style="@style/Widget.AppCompat.SeekBar"
             android:layout_width="0dp"

@@ -5,13 +5,13 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
 
+import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
-import org.schabi.newpipe.util.DeviceUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -72,10 +72,8 @@ public final class SettingMigrations {
             // We reset the setting to its default value, i.e. "use SAF", since now there are no
             // more issues with SAF and users should use that one instead of the old
             // NoNonsenseFilePicker. SAF does not work on KitKat and below, though, so the setting
-            // is set to false in that case. Also, there's a bug on FireOS in which SAF open/close
-            // dialogs cannot be confirmed with a remote (see #6455).
-            sp.edit().putBoolean(context.getString(R.string.storage_use_saf),
-                    !DeviceUtils.isFireTv()).apply();
+            // is set to false in that case.
+            sp.edit().putBoolean(context.getString(R.string.storage_use_saf), true).apply();
         }
     };
 
@@ -129,6 +127,37 @@ public final class SettingMigrations {
         }
     };
 
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        protected void migrate(final Context context) {
+            // The filters for YouTube Music were removed, which changed the ids of the filters
+            // after them. Forget the remembered search filters, they would select wrong ones.
+            final SharedPreferences.Editor editor = sp.edit();
+            for (final String key : sp.getAll().keySet()) {
+                if (key.startsWith("search_filter_content_")
+                        || key.startsWith("search_filter_sort_")
+                        || key.startsWith("search_filter_last_ui_service_")) {
+                    editor.remove(key);
+                }
+            }
+            editor.apply();
+        }
+    };
+
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        protected void migrate(final Context context) {
+            // Notifications about new streams were removed.
+            sp.edit()
+                    .remove("enable_streams_notifications")
+                    .remove("streams_notifications_interval")
+                    .remove("streams_notifications_network")
+                    .apply();
+            NotificationManagerCompat.from(context)
+                    .deleteNotificationChannel("PipePipeNewStreams");
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -142,12 +171,14 @@ public final class SettingMigrations {
             MIGRATION_3_4,
             MIGRATION_4_5,
             MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    public static final int VERSION = 6;
+    public static final int VERSION = 8;
 
 
     public static void initMigrations(final Context context, final boolean isFirstRun) {

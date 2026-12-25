@@ -7,16 +7,13 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Notification
-import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.functions.Consumer
 import io.reactivex.rxjava3.processors.PublishProcessor
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.Info
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.feed.FeedInfo
-import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
@@ -59,17 +56,10 @@ class FeedLoadManager(private val context: Context) {
     }
 
     /**
-     * Start checking for new streams of the subscriptions.
-     * @param forNotifications When `true`, only subscriptions with [NotificationMode.ENABLED] are
-     * checked, and the feed screens are not told about it. When `false`, all subscriptions are.
-     * @param ignoreOutdatedThreshold When `false`, only subscriptions which have not been updated
-     * within the `feed_update_threshold` are checked for updates. This threshold can be set by
-     * the user in the app settings. When `true`, all subscriptions are checked for new streams.
+     * Load the new streams of all subscriptions which have not been updated within the
+     * `feed_update_threshold`. This threshold can be set by the user in the app settings.
      */
-    fun startLoading(
-        forNotifications: Boolean = false,
-        ignoreOutdatedThreshold: Boolean = false,
-    ): Single<List<FeedUpdateInfo>> {
+    fun startLoading(): Completable {
         // Without this, a Cancel followed by a re-tap into the same live service instance
         // poisons the next load (takeWhile is immediately false): cooperative-cancel
         // reset required on every entry into a reused manager.
@@ -77,7 +67,7 @@ class FeedLoadManager(private val context: Context) {
         // Fresh holder per load: sequential loads on this reused manager must not
         // carry prior errors into the next outcome.
         feedResultsHolder.clear()
-        val status = beginStatus(forNotifications)
+        val status = FeedLoadStatusStore.shared.begin()
         statusReporter = status
         val defaultSharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val useFeedExtractor = defaultSharedPreferences.getBoolean(
@@ -90,30 +80,16 @@ class FeedLoadManager(private val context: Context) {
             true
         )
 
-        val outdatedThreshold = if (ignoreOutdatedThreshold) {
-            OffsetDateTime.now(ZoneOffset.UTC)
-        } else {
-            val thresholdOutdatedSeconds = (
-                    defaultSharedPreferences.getString(
-                        context.getString(R.string.feed_update_threshold_key),
-                        context.getString(R.string.feed_update_threshold_default_value)
-                    ) ?: context.getString(R.string.feed_update_threshold_default_value)
-                    ).toInt()
-            OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(thresholdOutdatedSeconds.toLong())
-        }
+        val thresholdOutdatedSeconds = (
+                defaultSharedPreferences.getString(
+                    context.getString(R.string.feed_update_threshold_key),
+                    context.getString(R.string.feed_update_threshold_default_value)
+                ) ?: context.getString(R.string.feed_update_threshold_default_value)
+                ).toLong()
+        val outdatedThreshold =
+            OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(thresholdOutdatedSeconds)
 
-        /**
-         * subscriptions which have not been updated within the feed updated threshold
-         */
-        val outdatedSubscriptions = if (forNotifications) {
-            feedDatabaseManager.outdatedSubscriptionsWithNotificationMode(
-                outdatedThreshold, NotificationMode.ENABLED
-            )
-        } else {
-            feedDatabaseManager.outdatedSubscriptions(outdatedThreshold)
-        }
-
-        return outdatedSubscriptions
+        return feedDatabaseManager.outdatedSubscriptions(outdatedThreshold)
             .take(1)
             .doOnNext {
                 currentProgress.set(0)
@@ -279,16 +255,9 @@ class FeedLoadManager(private val context: Context) {
             .observeOn(Schedulers.io())
             .buffer(BUFFER_COUNT_BEFORE_INSERT)
             .doOnNext(DatabaseConsumer())
-            // the full results are in the database now, only keep what the new streams
-            // notifications need, so that memory doesn't grow with the number of subscriptions
-            .map { list ->
-                list.mapNotNull { notification ->
-                    notification.value?.takeIf { it.hasNewStreams }?.forNotification()
-                }
-            }
             .subscribeOn(Schedulers.io())
-            .toList()
-            .flatMap { x -> postProcessFeed(status).toSingleDefault(x.flatten()) }
+            .ignoreElements()
+            .andThen(postProcessFeed(status))
     }
 
     fun cancel() {
@@ -300,16 +269,6 @@ class FeedLoadManager(private val context: Context) {
      */
     fun reportFailure(error: Throwable) {
         statusReporter?.failed(error)
-    }
-
-    /** Checking for notifications is none of the feed screens' business, so nobody hears of it. */
-    private fun beginStatus(forNotifications: Boolean): FeedLoadStatusStore.Reporter {
-        val store = if (forNotifications) {
-            FeedLoadStatusStore()
-        } else {
-            FeedLoadStatusStore.shared
-        }
-        return store.begin()
     }
 
     private fun broadcastProgress(status: FeedLoadStatusStore.Reporter) {
@@ -369,8 +328,6 @@ class FeedLoadManager(private val context: Context) {
                             // skip channels unsubscribed while the feed was updating
                             if (!subscriptionManager.updateFromInfo(info)) continue
 
-                            notification.value!!.newStreams = filterNewStreams(info.streams)
-
                             feedDatabaseManager.upsertAll(info.uid, info.streams)
 
                             if (reportableErrors.isNotEmpty()) {
@@ -407,18 +364,6 @@ class FeedLoadManager(private val context: Context) {
                         }
                     }
                 }
-            }
-        }
-
-        private fun filterNewStreams(list: List<StreamInfoItem>): List<StreamInfoItem> {
-            return list.filter {
-                val uploadDate = it.uploadDate ?: return@filter false
-                // Streams older than this date are automatically removed from the feed.
-                // Therefore, streams which are not in the database,
-                // but older than this date, are considered old.
-                uploadDate.offsetDateTime().isAfter(
-                    FeedDatabaseManager.FEED_OLDEST_ALLOWED_DATE
-                ) && !feedDatabaseManager.doesStreamExist(it)
             }
         }
     }

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) Eltex ltd 2019 <eltex@eltex-co.ru>
- * FocusAwareCoordinator.java is part of NewPipe.
+ * InsetsCoordinatorLayout.java is part of NewPipe.
  *
  * NewPipe is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,41 +30,19 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 
 import org.schabi.newpipe.R;
 
-public final class FocusAwareCoordinator extends CoordinatorLayout {
-    private final Rect childFocus = new Rect();
-
-    public FocusAwareCoordinator(@NonNull final Context context) {
+public final class InsetsCoordinatorLayout extends CoordinatorLayout {
+    public InsetsCoordinatorLayout(@NonNull final Context context) {
         super(context);
     }
 
-    public FocusAwareCoordinator(@NonNull final Context context,
+    public InsetsCoordinatorLayout(@NonNull final Context context,
                                  @Nullable final AttributeSet attrs) {
         super(context, attrs);
     }
 
-    public FocusAwareCoordinator(@NonNull final Context context,
+    public InsetsCoordinatorLayout(@NonNull final Context context,
                                  @Nullable final AttributeSet attrs, final int defStyleAttr) {
         super(context, attrs, defStyleAttr);
-    }
-
-    @Override
-    public void requestChildFocus(final View child, final View focused) {
-        super.requestChildFocus(child, focused);
-
-        if (!isInTouchMode()) {
-            if (focused.getHeight() >= getHeight()) {
-                focused.getFocusedRect(childFocus);
-
-                ((ViewGroup) child).offsetDescendantRectToMyCoords(focused, childFocus);
-            } else {
-                focused.getHitRect(childFocus);
-
-                ((ViewGroup) child).offsetDescendantRectToMyCoords((View) focused.getParent(),
-                        childFocus);
-            }
-
-            requestChildRectangleOnScreen(child, childFocus, false);
-        }
     }
 
     /**

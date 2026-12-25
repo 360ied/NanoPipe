@@ -155,7 +155,7 @@ class PlayerUiModeController(private val player: Player) {
      */
     fun onOrientationChanged(landscape: Boolean) {
         val activity = player.parentActivity ?: return
-        if (!player.videoPlayerSelected() || DeviceUtils.isTv(player.context)) {
+        if (!player.videoPlayerSelected()) {
             return
         }
         if (DeviceUtils.isInMultiWindow(activity)) {
@@ -182,10 +182,6 @@ class PlayerUiModeController(private val player: Player) {
      * other way round.
      */
     fun applyVideoOrientation() {
-        if (DeviceUtils.isTv(player.context)) {
-            return
-        }
-
         val activity = player.parentActivity
         if (activity != null && DeviceUtils.isInMultiWindow(activity)) {
             // An orientation request in split-screen makes the OEM window manager treat the app

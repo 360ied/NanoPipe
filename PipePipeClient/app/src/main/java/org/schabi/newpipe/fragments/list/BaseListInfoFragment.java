@@ -20,7 +20,6 @@ import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.util.Constants;
-import org.schabi.newpipe.views.NewPipeRecyclerView;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -194,30 +193,16 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
             currentWorker.dispose();
         }
 
-        forbidDownwardFocusScroll();
 
         currentWorker = loadMoreItemsLogic()
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .doFinally(this::allowDownwardFocusScroll)
                 .subscribe(infoItemsPage -> {
                     isLoading.set(false);
                     handleNextItems(infoItemsPage);
                 }, (@NonNull Throwable throwable) ->
                         dynamicallyShowErrorPanelOrSnackbar(new ErrorInfo(throwable,
                                 errorUserAction, "Loading more items: " + url, serviceId)));
-    }
-
-    private void forbidDownwardFocusScroll() {
-        if (itemsList instanceof NewPipeRecyclerView) {
-            ((NewPipeRecyclerView) itemsList).setFocusScrollAllowed(false);
-        }
-    }
-
-    private void allowDownwardFocusScroll() {
-        if (itemsList instanceof NewPipeRecyclerView) {
-            ((NewPipeRecyclerView) itemsList).setFocusScrollAllowed(true);
-        }
     }
 
     @Override
