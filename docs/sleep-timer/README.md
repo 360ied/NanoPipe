@@ -33,5 +33,7 @@ used settings, or stops it.
 - A player volume of zero means "muted by the user" (`Player.isMuted()`), so the fade stops above it.
 - Stopping after a video uses `pauseAtEndOfMediaItems`. The controller then moves the queue to the
   next video; staying at the end would make a new one-video timer pause again immediately.
+  If there is no other video to move to, it has to seek to the start itself.
+- Pausing saves the position for returning to a queue item, so it is discarded for a finished video.
 - `playWhenReady` stays true when a queue completes, so a replay is only visible through the
   playback state.

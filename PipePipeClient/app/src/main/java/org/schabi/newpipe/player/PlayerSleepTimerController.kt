@@ -87,10 +87,17 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
         onVideoFinished()
         player.saveStreamProgressStateCompleted()
         // Leave the finished video, so that pressing play later does not start at its very end
-        if (player.repeatMode == RepeatMode.ONE) {
-            player.seekToDefault()
-        } else {
-            player.playQueue?.offsetIndex(+1)
+        player.playQueue?.let { queue ->
+            val finishedIndex = queue.index
+            // Pausing saved the end as the position to return to
+            queue.unsetRecovery(finishedIndex)
+            if (player.repeatMode != RepeatMode.ONE) {
+                queue.offsetIndex(+1)
+            }
+            // Also if there is no other video to move to: selecting the same one does not seek
+            if (queue.index == finishedIndex) {
+                player.seekToDefault()
+            }
         }
         // The seekbar does not follow the position while paused
         player.updatePlayBackElementsCurrentDuration(0)
