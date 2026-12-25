@@ -185,6 +185,10 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
         SleepTimerManager.updatePlayback(isPlaying)
 
         if (timer != null && timer.isExpired) {
+            if (player.currentState.isPausedSeek) {
+                // Releasing the seekbar would resume playback
+                player.progressController.wasPlaying = false
+            }
             player.pause()
             // Calls this method again, which restores the volume of the now paused player
             SleepTimerManager.cancel()
