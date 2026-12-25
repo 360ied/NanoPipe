@@ -260,21 +260,6 @@ public abstract class StreamingService {
 
     /**
      * Must create a new instance of a StreamExtractor implementation.
-     *    public void setYtdlpConfig(String ytdlpConfig) {
-        this.ytdlpConfig = ytdlpConfig;
-    }
-
-    public String getYtdlpConfig() {
-        return ytdlpConfig;
-    }
-
-    public void setYtdlpEnabled(boolean ytdlpEnabled) {
-        this.ytdlpEnabled = ytdlpEnabled;
-    }
-
-    public boolean isYtdlpEnabled() {
-        return ytdlpEnabled;
-    }
      * @param linkHandler is pointing to the stream which should be handled by this new instance.
      * @return a new StreamExtractor
      */
