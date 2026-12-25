@@ -151,7 +151,9 @@ class PlayerPlaybackStateController(private val player: Player) {
         }
         if (state.isCompleted && !player.currentState.isCompleted) {
             // Before moving on to the next item, which must not start if the sleep timer is over
-            player.sleepTimerController.onVideoFinished()
+            player.sleepTimerController.onVideoFinished(
+                player.simpleExoPlayer.currentMediaItem
+            )
         }
         player.currentState = state
         when (state) {

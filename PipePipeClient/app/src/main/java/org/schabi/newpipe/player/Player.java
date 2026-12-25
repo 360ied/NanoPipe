@@ -958,7 +958,7 @@ public final class Player {
         if (discontinuityReason == DISCONTINUITY_REASON_AUTO_TRANSITION
                 && (oldPosition.mediaItemIndex != newPosition.mediaItemIndex
                 || oldPosition.periodIndex == newPosition.periodIndex)) {
-            sleepTimerController.onVideoFinished();
+            sleepTimerController.onVideoFinished(oldPosition.mediaItem);
         }
 
         // Refresh the playback if there is a transition to the next video

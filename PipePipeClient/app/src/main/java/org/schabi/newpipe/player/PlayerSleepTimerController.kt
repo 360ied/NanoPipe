@@ -10,11 +10,14 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.widget.Toast
 import com.google.android.exoplayer2.C
+import com.google.android.exoplayer2.MediaItem
 import com.google.android.exoplayer2.Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM
 import com.google.android.exoplayer2.Player.STATE_BUFFERING
 import com.google.android.exoplayer2.Player.STATE_READY
 import org.schabi.newpipe.R
 import org.schabi.newpipe.player.helper.PlayerHelper
+import org.schabi.newpipe.player.mediaitem.ExoMediaItems
+import org.schabi.newpipe.player.mediasource.FailedMediaSource.FailedMediaSourceException
 import org.schabi.newpipe.sleep.ShakeDetector
 import org.schabi.newpipe.sleep.SleepTimer
 import org.schabi.newpipe.sleep.SleepTimerManager
@@ -86,12 +89,13 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
         if (player.currentState.isCompleted) {
             return
         }
-        if (SleepTimerManager.timer?.stopsAfterCurrentVideo != true) {
+        val finishedItem = player.simpleExoPlayer.currentMediaItem
+        if (SleepTimerManager.timer?.stopsAfterCurrentVideo != true || isFailed(finishedItem)) {
             // The timer was changed when it was too late for ExoPlayer to notice
             player.play()
             return
         }
-        onVideoFinished()
+        onVideoFinished(finishedItem)
         player.saveStreamProgressStateCompleted()
         // Leave the finished video, so that pressing play later does not start at its very end
         player.playQueue?.let { queue ->
@@ -111,10 +115,18 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
     }
 
     /** A video was played to its end, as opposed to being skipped by the user. */
-    fun onVideoFinished() {
-        SleepTimerManager.timer?.onVideoFinished()
+    fun onVideoFinished(mediaItem: MediaItem?) {
+        if (!isFailed(mediaItem)) {
+            SleepTimerManager.timer?.onVideoFinished()
+        }
         update()
     }
+
+    /** Whether it is only the short silence that is played instead of a video that did not load. */
+    private fun isFailed(mediaItem: MediaItem?): Boolean =
+        ExoMediaItems.fromMediaItem(mediaItem)
+            .map { item -> item.errors.any { it is FailedMediaSourceException } }
+            .orElse(false)
 
     /** Playback is running (again), which does not always involve `playWhenReady`. */
     fun onPlaying() {
@@ -199,8 +211,11 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
             if (timer != null) R.drawable.ic_timer else R.drawable.ic_timer_off
         )
         // The player is replaced when another queue is started, so always apply everything
-        player.simpleExoPlayer.pauseAtEndOfMediaItems = timer?.stopsAfterCurrentVideo == true
-        val millisUntilStop = timer?.millisUntilStop(getVideoRemainingMillis())
+        val isFailed = isFailed(player.simpleExoPlayer.currentMediaItem)
+        player.simpleExoPlayer.pauseAtEndOfMediaItems =
+            timer?.stopsAfterCurrentVideo == true && !isFailed
+        val millisUntilStop =
+            timer?.millisUntilStop(if (isFailed) null else getVideoRemainingMillis())
         setVolume(SleepTimer.volumeFor(millisUntilStop))
         onApproachingEnd(
             timer,
