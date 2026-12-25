@@ -80,6 +80,10 @@ It runs the Python unit tests for `scripts/` plus `assembleDebug`,
 `assembleDebugAndroidTest` and `testDebugUnitTest` (`-DskipFormatKtlint`) in
 `PipePipeClient/`. The instrumentation tests under `app/src/androidTest` are
 compiled but not executed: running them needs a device or emulator.
+- **Emulator**: `./scripts/emulator.py` runs the app and the instrumentation
+tests in an isolated Android emulator, from any terminal. It is optional and not
+part of the gate. Follow the `pipepipe-emulator` skill
+(`.agents/skills/pipepipe-emulator/SKILL.md`).
 - **No lint in the gate (by design)**: lint reports hundreds of open findings and enforces nothing (`abortOnError false`), so gating on it buys only minutes. The `lint {}` block in `app/build.gradle` stays solely to keep lint out of release builds.
 
 ## Versioning
