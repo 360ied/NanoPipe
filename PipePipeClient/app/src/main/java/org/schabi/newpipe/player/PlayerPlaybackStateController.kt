@@ -365,6 +365,9 @@ class PlayerPlaybackStateController(private val player: Player) {
         NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
 
         if (playQueue.index < playQueue.size() - 1) {
+            // The sleep timer may have paused, which saved the end as the position to return to.
+            // For the last video, play() still needs it to recognize a finished queue.
+            playQueue.unsetRecovery(playQueue.index)
             playQueue.offsetIndex(+1)
         }
         if (player.progressController.isProgressLoopRunning()) {
