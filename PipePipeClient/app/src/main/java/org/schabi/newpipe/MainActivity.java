@@ -360,17 +360,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
-        final Fragment fragment = getSupportFragmentManager()
-                .findFragmentById(R.id.fragment_player_holder);
-        if (fragment instanceof OnKeyDownListener
-                && !bottomSheetHiddenOrCollapsed()) {
-            // Provide keyDown event to fragment which then sends this event
-            // to the main player service
-            return ((OnKeyDownListener) fragment).onKeyDown(keyCode)
-                    || super.onKeyDown(keyCode, event);
+    public boolean dispatchKeyEvent(final KeyEvent event) {
+        // The player goes first: in fullscreen the focus can still be on a view of the detail
+        // page hidden behind it, which would otherwise take the key
+        if (event.getAction() == KeyEvent.ACTION_DOWN && !bottomSheetHiddenOrCollapsed()) {
+            final Fragment fragment = getSupportFragmentManager()
+                    .findFragmentById(R.id.fragment_player_holder);
+            if (fragment instanceof OnKeyDownListener
+                    && ((OnKeyDownListener) fragment).onKeyDown(event.getKeyCode())) {
+                return true;
+            }
         }
-        return super.onKeyDown(keyCode, event);
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
