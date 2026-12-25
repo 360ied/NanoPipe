@@ -18,6 +18,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorUtil;
+import org.schabi.newpipe.sleep.SleepTimerDialog;
 import org.schabi.newpipe.util.CaptionLanguageFilter;
 import org.schabi.newpipe.util.CaptionLanguageFilter.LanguageEntry;
 import org.schabi.newpipe.util.CodecSupportDetector;
@@ -257,6 +258,10 @@ public class VideoAudioSettingsFragment extends BasePreferenceFragment {
                 new CaptionLanguageSelectionDialog().show(
                         getParentFragmentManager(), CAPTION_LANGUAGE_DIALOG_TAG);
             }
+            return true;
+        }
+        if (getString(R.string.sleep_timer_settings_key).equals(preference.getKey())) {
+            SleepTimerDialog.show(getParentFragmentManager());
             return true;
         }
         if (getString(R.string.caption_settings_key).equals(preference.getKey())) {

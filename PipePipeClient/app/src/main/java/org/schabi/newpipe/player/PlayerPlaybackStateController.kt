@@ -149,12 +149,17 @@ class PlayerPlaybackStateController(private val player: Player) {
         if (Player.DEBUG) {
             Log.d(Player.TAG, "changeState() called with: state = [$state]")
         }
+        if (state.isCompleted && !player.currentState.isCompleted) {
+            // Before moving on to the next item, which must not start if the sleep timer is over
+            player.sleepTimerController.onVideoFinished()
+        }
         player.currentState = state
         when (state) {
             PlayerPlaybackState.BLOCKED -> onBlocked()
 
             PlayerPlaybackState.PLAYING -> {
                 onPlaying()
+                player.sleepTimerController.onPlaying()
             }
 
             PlayerPlaybackState.BUFFERING -> onBuffering()

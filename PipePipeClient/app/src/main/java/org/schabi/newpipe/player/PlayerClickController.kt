@@ -1,15 +1,13 @@
 package org.schabi.newpipe.player
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.view.View
 import android.widget.ImageButton
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.fragment.app.FragmentManager
-import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment
@@ -17,7 +15,8 @@ import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.ktx.animateRotation
 import org.schabi.newpipe.local.dialog.PlaylistDialog
-import org.schabi.newpipe.sleep.SleepTimerService
+import org.schabi.newpipe.sleep.SleepTimerDialog
+import org.schabi.newpipe.sleep.SleepTimerManager
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.external_communication.KoreUtils
 import org.schabi.newpipe.util.external_communication.ShareUtils
@@ -250,31 +249,18 @@ class PlayerClickController(private val player: Player) :
     }
 
     private fun onSleepTimerClicked() {
-        val activity: AppCompatActivity = player.parentActivity!!
-
-        val serviceIntent = Intent(activity, SleepTimerService::class.java)
-        serviceIntent.action = SleepTimerService.ACTION_START_TIMER
-        // get time from shared preferences
-        val time = Integer.parseInt(
-            PreferenceManager.getDefaultSharedPreferences(activity).getString(
-                activity.getString(R.string.sleep_timer_length_key), "15"
-            )!!
-        )
-        serviceIntent.putExtra("timeInMillis", time * 60000) // 60 seconds
-        activity.startService(serviceIntent)
-        player.binding.sleepTimer.setImageDrawable(
-            AppCompatResources.getDrawable(player.context, R.drawable.ic_timer)
-        )
+        player.parentActivity?.let { SleepTimerDialog.show(it.supportFragmentManager) }
     }
 
+    /** A shortcut for the dialog: starts the timer as it was last used, or stops it. */
     private fun onSleepTimerLongClicked() {
-        val activity: Activity = player.parentActivity!!
-
-        val serviceIntent = Intent(activity, SleepTimerService::class.java)
-        serviceIntent.action = SleepTimerService.ACTION_STOP_TIMER
-        activity.startService(serviceIntent)
-        player.binding.sleepTimer.setImageDrawable(
-            AppCompatResources.getDrawable(player.context, R.drawable.ic_timer_off)
-        )
+        val message = if (SleepTimerManager.isActive) {
+            SleepTimerManager.cancel()
+            R.string.sleep_timer_stopped
+        } else {
+            SleepTimerManager.start(player.context)
+            R.string.sleep_timer_started
+        }
+        Toast.makeText(player.context, message, Toast.LENGTH_SHORT).show()
     }
 }

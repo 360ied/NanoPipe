@@ -223,5 +223,6 @@ class PlayerStartController(private val player: Player) {
         player.setPlaybackParameters(playbackSpeed, playbackPitch, playbackSkipSilence)
 
         player.notifyQueueUpdateToListeners()
+        player.sleepTimerController.onPlaybackInitialized(playOnReady)
     }
 }

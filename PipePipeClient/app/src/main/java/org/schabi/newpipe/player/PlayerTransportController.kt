@@ -32,6 +32,7 @@ class PlayerTransportController(private val player: Player) {
         }
 
         audioReactor.requestAudioFocus()
+        player.sleepTimerController.onPlayRequested()
 
         if (player.isLiveIdle()) {
             // The live source was released while paused: rebuild it and jump to the live edge
