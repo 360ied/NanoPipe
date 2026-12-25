@@ -800,6 +800,7 @@ public final class Player {
 
     void onPlaybackStateChanged(final int playbackState) {
         playbackStateController.onPlaybackStateChanged(playbackState);
+        sleepTimerController.onPlaybackStateChanged();
     }
 
     void onIsLoadingChanged(final boolean isLoading) {

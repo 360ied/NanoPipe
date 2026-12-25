@@ -28,7 +28,8 @@ class SleepTimer(val mode: SleepTimerMode, private val initialAmount: Long, now:
     val isExpired: Boolean
         get() = remaining <= 0
 
-    private var lastUpdate = now
+    /** When playback was last known to be running, or the user last touched the timer. */
+    private var lastUsed = now
     private var wasPlaying = false
 
     init {
@@ -41,14 +42,17 @@ class SleepTimer(val mode: SleepTimerMode, private val initialAmount: Long, now:
      */
     fun update(now: Long, isPlaying: Boolean) {
         if (mode == SleepTimerMode.TIME && wasPlaying) {
-            remaining = (remaining - (now - lastUpdate)).coerceAtLeast(0)
+            remaining = (remaining - (now - lastUsed)).coerceAtLeast(0)
         }
-        lastUpdate = now
+        // An update while nothing is played must not make an old timer look fresh
+        if (wasPlaying || isPlaying) {
+            lastUsed = now
+        }
         wasPlaying = isPlaying
     }
 
     /** Whether nothing was played for so long that the timer belongs to an earlier session. */
-    fun isStale(now: Long): Boolean = !wasPlaying && now - lastUpdate > STALE_AFTER_MILLIS
+    fun isStale(now: Long): Boolean = !wasPlaying && now - lastUsed > STALE_AFTER_MILLIS
 
     fun onVideoFinished() {
         if (mode == SleepTimerMode.VIDEOS) {
@@ -56,8 +60,12 @@ class SleepTimer(val mode: SleepTimerMode, private val initialAmount: Long, now:
         }
     }
 
-    fun extend(amount: Long) {
+    fun extend(amount: Long, now: Long) {
         remaining += amount
+        // While playing, the time since the last update still has to be counted
+        if (!wasPlaying) {
+            lastUsed = now
+        }
     }
 
     /** Starts over with the initial amount. */

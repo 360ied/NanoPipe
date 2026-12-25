@@ -89,7 +89,9 @@ object SleepTimerManager {
     /** @param amount minutes or videos, depending on the mode of the running timer */
     fun extend(amount: Int) {
         val timer = timer ?: return
-        timer.extend(SleepTimerPreferences.toTimerAmount(timer.mode, amount))
+        timer.extend(
+            SleepTimerPreferences.toTimerAmount(timer.mode, amount), SystemClock.elapsedRealtime()
+        )
         onTimerChanged()
     }
 

@@ -50,6 +50,7 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
     /** A queue was (re-)initialized. Before that there is nothing a timer could be applied to. */
     fun onPlaybackInitialized(playWhenReady: Boolean) {
         isAttached = true
+        SleepTimerManager.cancelIfStale()
         SleepTimerManager.attach(this)
         if (playWhenReady) {
             startAutomatically()
@@ -69,6 +70,14 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
             SleepTimerManager.cancelIfStale()
         }
         update()
+    }
+
+    /** Playback can also end without a change of `playWhenReady`, if it fails or is stopped. */
+    fun onPlaybackStateChanged() {
+        if (isAttached) {
+            SleepTimerManager.cancelIfStale()
+            update()
+        }
     }
 
     /** ExoPlayer paused because of `pauseAtEndOfMediaItems`. */

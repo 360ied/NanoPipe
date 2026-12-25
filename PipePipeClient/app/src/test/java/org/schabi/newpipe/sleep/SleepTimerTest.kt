@@ -63,10 +63,23 @@ class SleepTimerTest {
         val timer = timeTimer(60_000)
         timer.update(1_000, isPlaying = true)
         timer.update(41_000, isPlaying = true)
-        timer.extend(300_000)
+        timer.extend(300_000, now = 41_000)
         assertEquals(320_000, timer.remaining)
         timer.reset()
         assertEquals(60_000, timer.remaining)
+    }
+
+    @Test
+    fun `updates without playback do not keep a timer from getting stale`() {
+        val timer = timeTimer(60_000)
+        timer.update(2_000, isPlaying = true)
+        timer.update(3_000, isPlaying = false)
+        val later = 3_001 + SleepTimer.STALE_AFTER_MILLIS
+        timer.update(later - 1_000, isPlaying = false)
+        assertTrue(timer.isStale(later))
+        timer.extend(60_000, now = later)
+        assertFalse(timer.isStale(later))
+        assertEquals(119_000, timer.remaining)
     }
 
     @Test
