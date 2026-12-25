@@ -31,14 +31,7 @@ public final class YoutubeFilters extends SearchFiltersBase {
     public static final String MOVIES = "movies";
     public static final String LIVES = "Lives";
 
-    public static final String MUSIC_SONGS = "music_songs";
-    public static final String MUSIC_VIDEOS = "music_videos";
-    public static final String MUSIC_ALBUMS = "music_albums";
-    public static final String MUSIC_PLAYLISTS = "music_playlists";
-    public static final String MUSIC_ARTISTS = "music_artists";
-
     private static final String SEARCH_URL = "https://www.youtube.com/results?search_query=";
-    private static final String MUSIC_SEARCH_URL = "https://music.youtube.com/search?q=";
 
     private final Map<FilterItem, TypeFilter> contentFilterTypeMap = new HashMap<>();
 
@@ -106,16 +99,7 @@ public final class YoutubeFilters extends SearchFiltersBase {
                     sp = "";
                 }
 
-                if (filterItem instanceof MusicYoutubeContentFilterItem) {
-                    final MusicYoutubeContentFilterItem realFilterItem =
-                            (MusicYoutubeContentFilterItem) filterItem;
-                    try {
-                        return realFilterItem.searchUrl
-                                + URLEncoder.encode(searchString, UTF_8);
-                    } catch (final UnsupportedEncodingException e) {
-                        throw new RuntimeException(e);
-                    }
-                } else if (filterItem instanceof YoutubeContentFilterItem) {
+                if (filterItem instanceof YoutubeContentFilterItem) {
                     final YoutubeContentFilterItem realFilterItem =
                             (YoutubeContentFilterItem) filterItem;
                     try {
@@ -166,31 +150,6 @@ public final class YoutubeFilters extends SearchFiltersBase {
                 builder.getFilterForId(contentFilterPlaylists),
                 //builder.getFilterForId(contentFilterMovies)
         }));
-
-        /* content filters without sort filters */
-        addContentFilter(builder.createSortGroup("YouTube Music", true, new FilterItem[]{
-                builder.getFilterForId(addFilterItem(
-                        new MusicYoutubeContentFilterItem(MUSIC_SONGS,
-                                "Eg-KAQwIARAAGAAgACgAMABqChAEEAUQAxAKEAk%3D"
-                        ), null)),
-                builder.getFilterForId(addFilterItem(
-                        new MusicYoutubeContentFilterItem(MUSIC_VIDEOS,
-                                "Eg-KAQwIABABGAAgACgAMABqChAEEAUQAxAKEAk%3D"
-                        ), null)),
-                builder.getFilterForId(addFilterItem(
-                        new MusicYoutubeContentFilterItem(MUSIC_ALBUMS,
-                                "Eg-KAQwIABAAGAEgACgAMABqChAEEAUQAxAKEAk%3D"
-                        ), null)),
-                builder.getFilterForId(addFilterItem(
-                        new MusicYoutubeContentFilterItem(MUSIC_PLAYLISTS,
-                                "Eg-KAQwIABAAGAAgACgBMABqChAEEAUQAxAKEAk%3D"
-                        ), null)),
-                builder.getFilterForId(addFilterItem(
-                        new MusicYoutubeContentFilterItem(MUSIC_ARTISTS,
-                                "Eg-KAQwIABAAGAAgASgAMABqChAEEAUQAxAKEAk%3D"
-                        ), null))
-        }));
-
 
         /* sort filters */
 
@@ -411,23 +370,11 @@ public final class YoutubeFilters extends SearchFiltersBase {
             this.params = "";
         }
 
-        public YoutubeContentFilterItem(final String name, final String searchUrl) {
-            super(name);
-            this.searchUrl = searchUrl;
-        }
-
         public String getParams() {
             return params;
         }
 
         public void setParams(String params) {
-            this.params = params;
-        }
-    }
-
-    public static class MusicYoutubeContentFilterItem extends YoutubeContentFilterItem {
-        public MusicYoutubeContentFilterItem(final String name, final String params) {
-            super(name, MUSIC_SEARCH_URL);
             this.params = params;
         }
     }

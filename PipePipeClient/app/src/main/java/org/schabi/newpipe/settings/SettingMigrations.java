@@ -129,6 +129,23 @@ public final class SettingMigrations {
         }
     };
 
+    public static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        protected void migrate(final Context context) {
+            // The filters for YouTube Music were removed, which changed the ids of the filters
+            // after them. Forget the remembered search filters, they would select wrong ones.
+            final SharedPreferences.Editor editor = sp.edit();
+            for (final String key : sp.getAll().keySet()) {
+                if (key.startsWith("search_filter_content_")
+                        || key.startsWith("search_filter_sort_")
+                        || key.startsWith("search_filter_last_ui_service_")) {
+                    editor.remove(key);
+                }
+            }
+            editor.apply();
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -142,12 +159,13 @@ public final class SettingMigrations {
             MIGRATION_3_4,
             MIGRATION_4_5,
             MIGRATION_5_6,
+            MIGRATION_6_7,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
 
 
     public static void initMigrations(final Context context, final boolean isFirstRun) {

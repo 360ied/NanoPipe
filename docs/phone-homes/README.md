@@ -31,7 +31,7 @@ required for the app's stated purpose (playing YouTube/SoundCloud content).
 
 | Destination | Trigger | Data sent |
 |---|---|---|
-| `youtubei.googleapis.com/youtubei/v1/`, `music.youtube.com/youtubei/…`, `www.youtube.com` (player JS, `iframe_api`), `*.googlevideo.com` (media) | Browsing, search, playback | Video IDs, queries, playback requests — inherent to the service |
+| `youtubei.googleapis.com/youtubei/v1/`, `www.youtube.com` (player JS, `iframe_api`), `*.googlevideo.com` (media) | Browsing, search, playback | Video IDs, queries, playback requests — inherent to the service |
 | `suggestqueries.google.com/complete/search` (`extractor/.../youtube/extractors/YoutubeSuggestionExtractor.java`) | Each keystroke in search | The partial query + content-country. Remote suggestions default **ON** (`NewPipeSettings.showSearchSuggestions()` returns `true` when unset); disable under Settings → Advanced |
 | SoundCloud API v2 (`extractor/.../soundcloud/…`) incl. `search/queries` suggestions (`SoundcloudSuggestionExtractor.java`) | Browsing, search, playback | Queries, track IDs, client ID |
 | `jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/GenerateIT` (`app/.../youtube/LocalDomPoTokenProvider.kt`) | Playback when a PoToken must be minted | BotGuard challenge response. Goes to Google; required by YouTube's anti-bot flow, not app telemetry |

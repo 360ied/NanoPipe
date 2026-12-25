@@ -71,7 +71,6 @@ import java.util.stream.Stream;
 import static java.util.Collections.singletonList;
 import static org.schabi.newpipe.extractor.NewPipe.getDownloader;
 import static org.schabi.newpipe.extractor.services.youtube.ClientsConstants.*;
-import static org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor.checkPlayabilityStatus;
 import static org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor.isPlayerResponseNotValid;
 import static org.schabi.newpipe.extractor.utils.Utils.HTTP;
 import static org.schabi.newpipe.extractor.utils.Utils.HTTPS;
@@ -99,7 +98,6 @@ YoutubeParsingHelper {
     /**
      * The base URL of YouTube Music.
      */
-    private static final String YOUTUBE_MUSIC_URL = "https://music.youtube.com";
 
     /**
      * A parameter to disable pretty-printed response of InnerTube requests, to reduce response
@@ -199,8 +197,6 @@ YoutubeParsingHelper {
     public static final String MWEB_USER_AGENT = "Mozilla/5.0 (iPad; CPU OS 16_7_10 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1,gzip(gfe)";
 
     private static String clientVersion;
-
-    private static String youtubeMusicClientVersion;
 
     private static boolean clientVersionExtracted = false;
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
@@ -759,76 +755,6 @@ YoutubeParsingHelper {
      */
     public static void setNumberGenerator(final Random random) {
         numberGenerator = random;
-    }
-
-    public static boolean isHardcodedYoutubeMusicClientVersionValid() throws IOException,
-            ReCaptchaException {
-        final String url =
-                "https://music.youtube.com/youtubei/v1/music/get_search_suggestions?"
-                        + DISABLE_PRETTY_PRINT_PARAMETER;
-
-        // @formatter:off
-        final byte[] json = JsonWriter.string()
-            .object()
-                .object("context")
-                    .object("client")
-                        .value("clientName", WEB_REMIX_CLIENT_NAME)
-                        .value("clientVersion", WEB_REMIX_HARDCODED_CLIENT_VERSION)
-                        .value("hl", "en-GB")
-                        .value("gl", "GB")
-                        .value("platform", DESKTOP_CLIENT_PLATFORM)
-                        .value("utcOffsetMinutes", 0)
-                    .end()
-                    .object("request")
-                        .array("internalExperimentFlags")
-                        .end()
-                        .value("useSsl", true)
-                    .end()
-                    .object("user")
-                        // TODO: provide a way to enable restricted mode with:
-                        //  .value("enableSafetyMode", boolean)
-                        .value("lockedSafetyMode", false)
-                    .end()
-                .end()
-                .value("input", "")
-            .end().done().getBytes(StandardCharsets.UTF_8);
-        // @formatter:on
-
-        final HashMap<String, List<String>> headers = new HashMap<>(getOriginReferrerHeaders(YOUTUBE_MUSIC_URL));
-        headers.putAll(getClientHeaders(WEB_REMIX_CLIENT_ID, WEB_HARDCODED_CLIENT_VERSION));
-        headers.put("Content-Type", singletonList("application/json"));
-
-        final Response response = getDownloader().post(url, headers, json);
-        // Ensure to have a valid response
-        return response.responseBody().length() > 500 && response.responseCode() == 200;
-    }
-
-    public static String getYoutubeMusicClientVersion()
-            throws IOException, ReCaptchaException, Parser.RegexException {
-        if (!isNullOrEmpty(youtubeMusicClientVersion)) {
-            return youtubeMusicClientVersion;
-        }
-        if (isHardcodedYoutubeMusicClientVersionValid()) {
-            youtubeMusicClientVersion = WEB_REMIX_HARDCODED_CLIENT_VERSION;
-            return youtubeMusicClientVersion;
-        }
-
-        try {
-            final String url = "https://music.youtube.com/sw.js";
-            final Map<String, List<String>> headers = getOriginReferrerHeaders(YOUTUBE_MUSIC_URL);
-            final String response = getDownloader().get(url, headers).responseBody();
-
-            youtubeMusicClientVersion = getStringResultFromRegexArray(response,
-                    INNERTUBE_CONTEXT_CLIENT_VERSION_REGEXES, 1);
-        } catch (final Exception e) {
-            final String url = "https://music.youtube.com/?ucbcb=1";
-            final String html = getDownloader().get(url, getCookieHeader()).responseBody();
-
-            youtubeMusicClientVersion = getStringResultFromRegexArray(html,
-                    INNERTUBE_CONTEXT_CLIENT_VERSION_REGEXES, 1);
-        }
-
-        return youtubeMusicClientVersion;
     }
 
     /**
@@ -2100,16 +2026,6 @@ YoutubeParsingHelper {
             headers.put("X-Origin", singletonList("https://www.youtube.com"));
             headers.put("DNT", singletonList("1"));
         }
-    }
-
-    /**
-     * Returns a {@link Map} containing the required YouTube Music headers.
-     */
-    @Nonnull
-    public static Map<String, List<String>> getYoutubeMusicHeaders() {
-        final HashMap<String, List<String>> headers = new HashMap<>(getOriginReferrerHeaders(YOUTUBE_MUSIC_URL));
-        headers.putAll(getClientHeaders(WEB_REMIX_CLIENT_ID, youtubeMusicClientVersion));
-        return headers;
     }
 
     /**

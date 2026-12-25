@@ -65,7 +65,6 @@ import androidx.fragment.app.DialogFragment
 import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.search.filter.FilterGroup
 import org.schabi.newpipe.extractor.search.filter.FilterItem
 import org.schabi.newpipe.util.ServiceHelper
@@ -127,8 +126,6 @@ class SearchFilterDialog : DialogFragment() {
 
     companion object {
         const val TAG = "SearchFilterDialog"
-        const val YOUTUBE_MUSIC_SERVICE_ID = -100
-        const val YOUTUBE_MUSIC_SERVICE_NAME = "YouTube Music"
         private const val ARG_SERVICE_IDS = "service_ids"
         private const val ARG_SELECTED_SERVICE_ID = "selected_service_id"
         private const val ARG_SELECTED_CONTENT_FILTER_ID = "selected_content_filter_id"
@@ -249,17 +246,9 @@ private fun createState(
     selectedContentFilterId: Int,
     selectedSortFilterIds: Set<Int>
 ): FilterUiState {
-    val actualServiceId = resolveActualServiceId(serviceId)
-    val service = NewPipe.getService(actualServiceId)
+    val service = NewPipe.getService(serviceId)
     val contentFilters = service.searchQHFactory.availableContentFilter.filterGroups
         .flatMap { it.filterItems.asList() }
-        .filter {
-            when {
-                isYouTubeMusicService(serviceId) -> isYouTubeMusicFilter(it)
-                actualServiceId == ServiceList.YouTube.serviceId -> !isYouTubeMusicFilter(it)
-                else -> true
-            }
-        }
     val fallbackContentFilterId = contentFilters.firstOrNull()?.identifier ?: -1
     val currentContentFilterId = contentFilters.firstOrNull {
         it.identifier == selectedContentFilterId
@@ -516,23 +505,8 @@ private fun IntegratedServiceHeader(
 }
 
 private fun getServiceDisplayName(serviceId: Int): String {
-    if (isYouTubeMusicService(serviceId)) {
-        return SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_NAME
-    }
     val service = NewPipe.getService(serviceId)
     return service.serviceInfo.name + if (ServiceHelper.isBeta(service)) " (Legacy)" else ""
-}
-
-private fun resolveActualServiceId(serviceId: Int): Int {
-    return if (isYouTubeMusicService(serviceId)) ServiceList.YouTube.serviceId else serviceId
-}
-
-private fun isYouTubeMusicService(serviceId: Int): Boolean {
-    return serviceId == SearchFilterDialog.YOUTUBE_MUSIC_SERVICE_ID
-}
-
-private fun isYouTubeMusicFilter(filterItem: FilterItem): Boolean {
-    return filterItem.name.startsWith("music_")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
