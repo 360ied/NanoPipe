@@ -167,9 +167,8 @@ class PlayerControlsVisibilityController(private val player: Player) {
         val showPrev = playQueue.index != 0
         val showNext = playQueue.index + 1 != playQueue.streams.size
         val showQueue = true
-        /* only when stream has segments and is not playing in popup player */
-        val showSegment = !player.popupPlayerSelected() &&
-            !player.currentStreamInfo
+        /* only when stream has segments */
+        val showSegment = !player.currentStreamInfo
                 .map { info -> info.streamSegments }
                 .map { segments -> segments.isEmpty() }
                 .orElse(true)

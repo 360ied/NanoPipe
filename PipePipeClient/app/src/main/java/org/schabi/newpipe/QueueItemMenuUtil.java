@@ -42,7 +42,7 @@ public final class QueueItemMenuUtil {
         }
 
         if (fragmentManager == null) {
-            // Popup player has no host activity to show dialogs from
+            // There is no host activity to show dialogs from
             popupMenu.getMenu().findItem(R.id.menu_item_append_playlist).setVisible(false);
             popupMenu.getMenu().findItem(R.id.menu_item_download).setVisible(false);
         }

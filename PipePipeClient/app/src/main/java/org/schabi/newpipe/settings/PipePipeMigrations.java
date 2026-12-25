@@ -120,6 +120,38 @@ public final class PipePipeMigrations {
         }
     };
 
+    public static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        protected void migrate(final Context context, final SharedPreferences preferences) {
+            // The popup player was removed: move choices that pointed to it to the closest
+            // remaining player and drop its leftover keys.
+            final SharedPreferences.Editor editor = preferences.edit()
+                    .remove("default_popup_resolution")
+                    .remove("popup_saved_width")
+                    .remove("popup_saved_x")
+                    .remove("popup_saved_y");
+
+            final String minimizeKey = context.getString(R.string.minimize_on_exit_key);
+            if ("minimize_on_exit_popup_key".equals(preferences.getString(minimizeKey, null))) {
+                editor.putString(minimizeKey,
+                        context.getString(R.string.minimize_on_exit_background_key));
+            }
+
+            final int[] openActionKeys = {
+                    R.string.preferred_open_action_key,
+                    R.string.preferred_open_action_last_selected_key,
+            };
+            for (final int openActionKeyId : openActionKeys) {
+                final String openActionKey = context.getString(openActionKeyId);
+                if ("popup_player".equals(preferences.getString(openActionKey, null))) {
+                    editor.putString(openActionKey, context.getString(R.string.video_player_key));
+                }
+            }
+
+            editor.apply();
+        }
+    };
+
     // Sign-in support was removed along with its string resources, so the
     // deleted keys are referenced by literal value here.
     private static void removeYoutubeAuthKeys(final SharedPreferences preferences) {
@@ -140,9 +172,10 @@ public final class PipePipeMigrations {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
     };
 
-    public static final int VERSION = 10;
+    public static final int VERSION = 11;
 
     public static void initMigrations(final Context context, final boolean isFirstRun) {
         final SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
@@ -315,7 +348,6 @@ public final class PipePipeMigrations {
             final SharedPreferences preferences) {
         final int[] preferenceKeys = {
                 R.string.default_resolution_key,
-                R.string.default_popup_resolution_key,
                 R.string.limit_mobile_data_usage_key,
         };
         final SharedPreferences.Editor editor = preferences.edit();

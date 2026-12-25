@@ -11,7 +11,6 @@
 <string name="no">No</string>
 <string name="open_in_browser">Open in browser</string>
 <string name="mark_as_watched">Mark as watched</string>
-<string name="open_in_popup_mode">Open in popup mode</string>
 <string name="open_with">Open with</string>
 <string name="share">Share</string>
 <string name="download">Download</string>
@@ -33,7 +32,6 @@
 <string name="back">Back</string>
 <string name="replies">Replies</string>
 <string name="controls_background_title">Background</string>
-<string name="controls_popup_title">Popup</string>
 <string name="controls_add_to_playlist_title">Add To</string>
 <string name="download_path_title">Video download folder</string>
 <string name="download_path_summary">Downloaded video files are stored here</string>
@@ -42,7 +40,6 @@
 <string name="download_path_audio_summary">Downloaded audio files are stored here</string>
 <string name="download_path_audio_dialog_title">Choose download folder for audio files</string>
 <string name="default_resolution_title">Default resolution</string>
-<string name="default_popup_resolution_title">Default popup resolution</string>
 <string name="play_with_kodi_title">Play with Kodi</string>
 <string name="kore_not_found">Install missing Kore app?</string>
 <string name="crash_the_player">Crash the player</string>
@@ -126,7 +123,6 @@
 <string name="settings_category_player_notification_title">Player notification</string>
 <string name="settings_category_player_notification_summary">Configure current playing stream notification</string>
 <string name="background_player_playing_toast">Playing in background</string>
-<string name="popup_playing_toast">Playing in popup mode</string>
 <string name="content">Content</string>
 <string name="restricted_video_no_stream_new">This video is age-restricted. \nLog in through Settings if you want to see it.</string>
 <string name="duration_live">Live</string>
@@ -161,8 +157,6 @@
 <string name="error_report_channel_name">Error report notification</string>
 <string name="error_report_channel_description">Notifications to report errors</string>
 <string name="unknown_content">[Unknown]</string>
-<string name="switch_to_background">Switch to Background</string>
-<string name="switch_to_popup">Switch to Popup</string>
 <string name="switch_to_main">Switch to Main</string>
 <string name="import_data_title">Import database</string>
 <string name="export_data_title">Export database</string>
@@ -210,7 +204,6 @@
 <string name="saved_tabs_invalid_json">Could not read saved tabs, so using default ones</string>
 <string name="restore_defaults">Restore defaults</string>
 <string name="restore_defaults_confirmation">Do you want to restore defaults?</string>
-<string name="permission_display_over_apps">Give permission to display over other apps</string>
 <!-- error activity -->
 <string name="error_report_notification_title_new">NanoPipe encountered an error, tap to report</string>
 <string name="error_report_notification_toast">An error occurred, see the notification</string>
@@ -293,7 +286,6 @@
 <string name="msg_copied">Copied to clipboard</string>
 <string name="no_available_dir">Please define a download folder later in settings</string>
 <string name="no_dir_yet">No download folder set yet, choose the default download folder now</string>
-<string name="msg_popup_permission">This permission is needed to\nopen in popup mode</string>
 <string name="one_item_deleted">1 item deleted.</string>
 <!-- reCAPTCHA -->
 <string name="title_activity_recaptcha">reCAPTCHA challenge</string>
@@ -353,7 +345,6 @@
 <string name="enqueue_next_stream">Enqueue next</string>
 <string name="enqueued_next">Enqueued next</string>
 <string name="start_here_on_background">Start playing in the background</string>
-<string name="start_here_on_popup">Start playing in a popup</string>
 <string name="loading_stream_details">Loading stream details…</string>
 <!-- Drawer -->
 <string name="drawer_open">Open Drawer</string>
@@ -363,7 +354,6 @@
 <string name="preferred_open_action_settings_summary">Default action when opening content — %s</string>
 <string name="video_player">Video player</string>
 <string name="background_player">Background player</string>
-<string name="popup_player">Popup player</string>
 <string name="always_ask_open_action">Always ask</string>
 <string name="preferred_player_fetcher_notification_title">Getting info…</string>
 <string name="preferred_player_fetcher_notification_message">"Loading requested content"</string>
@@ -485,7 +475,6 @@
 <string name="minimize_on_exit_summary">Action when switching to other app from main video player — %s</string>
 <string name="minimize_on_exit_none_description">None</string>
 <string name="minimize_on_exit_background_description">Minimize to background player</string>
-<string name="minimize_on_exit_popup_description">Minimize to popup player</string>
 <!-- Autoplay behavior -->
 <string name="autoplay_summary">Start playback automatically — %s</string>
 <string name="wifi_only">Only on Wi-Fi</string>
@@ -1046,7 +1035,7 @@
 <string name="sort_name_ascending">Name (ascending)</string>
 <string name="sort_name_descending">Name (descending)</string>
 <string name="list_control_pages_title">Play buttons on list pages</string>
-<string name="list_control_pages_summary">Pages that show the background / play all / popup buttons</string>
+<string name="list_control_pages_summary">Pages that show the background / play all buttons</string>
 <string name="list_control_page_channel_videos_title">Channel videos</string>
 <string name="list_control_page_playlist_title">Remote playlists</string>
 <string name="list_control_page_local_playlist_title">Local playlists</string>

@@ -30,16 +30,9 @@ class PlayerTracksController(private val player: Player) {
         val binding = player.binding
         val captionScale = PlayerHelper.getCaptionScale(context)
         val captionStyle = PlayerHelper.getCaptionStyle(context)
-        if (player.popupPlayerSelected()) {
-            val captionRatio = (captionScale - 1.0f) / 5.0f + 1.0f
-            binding.subtitleView.setFractionalTextSize(
-                SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * captionRatio
-            )
-        } else {
-            binding.subtitleView.setFractionalTextSize(
-                SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * captionScale
-            )
-        }
+        binding.subtitleView.setFractionalTextSize(
+            SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * captionScale
+        )
         binding.subtitleView.setApplyEmbeddedStyles(captionStyle === CaptionStyleCompat.DEFAULT)
         binding.subtitleView.setStyle(captionStyle)
     }

@@ -6,7 +6,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.util.Log
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.Insets
@@ -25,8 +24,8 @@ import org.schabi.newpipe.util.VideoStreamSelector
 import org.schabi.newpipe.util.external_communication.KoreUtils
 
 /**
- * Owns how the shared player layout is arranged: popup and main players have a different look,
- * and the stream type of the playing item decides which views are shown at all.
+ * Owns how the player layout is arranged: the stream type of the playing item decides which views
+ * are shown at all.
  *
  * Every method here is a pure mapping from player state (type, fullscreen, stream type) to view
  * attributes. [Player] keeps delegate methods with the same names because the whole player
@@ -111,45 +110,17 @@ class PlayerLayoutController(private val player: Player) {
     }
 
     /**
-     * This method ensures that popup and main players have different look.
-     * We use one layout for both players and need to decide what to show and what to hide.
+     * Decides what to show and what to hide in the player layout.
      * Additional measuring should be done inside [setupElementsSize].
      */
     fun setupElementsVisibility() {
         val binding = player.binding
 
-        if (player.popupPlayerSelected()) {
-            binding.fullScreenButton.visibility = View.VISIBLE
-            binding.screenRotationButton.visibility = View.GONE
-            binding.resizeTextView.visibility = View.GONE
-            binding.root.findViewById<View>(R.id.metadataView).visibility = View.GONE
-            binding.queueButton.visibility = View.GONE
-            binding.segmentsButton.visibility = View.GONE
-            binding.moreOptionsButton.visibility = View.GONE
-            binding.topControls.orientation = LinearLayout.HORIZONTAL
-            binding.primaryControls.layoutParams.width = LinearLayout.LayoutParams.WRAP_CONTENT
-            binding.secondaryControls.alpha = 1.0f
-            binding.secondaryControls.visibility = View.VISIBLE
-            binding.secondaryControls.translationY = 0f
-            binding.share.visibility = View.GONE
-            binding.playWithKodi.visibility = View.GONE
-            binding.openInBrowser.visibility = View.GONE
-            binding.sleepTimer.visibility = View.GONE
-            binding.switchMute.visibility = View.GONE
-            binding.playerCloseButton.visibility = View.GONE
-            binding.topControls.bringToFront()
-            binding.topControls.isClickable = false
-            binding.topControls.isFocusable = false
-            binding.bottomControls.bringToFront()
-            player.closeItemsList()
-        } else if (player.videoPlayerSelected()) {
-            binding.fullScreenButton.visibility = View.GONE
+        if (player.videoPlayerSelected()) {
             player.uiModeController.setupScreenRotationButton()
             binding.resizeTextView.visibility = View.VISIBLE
             binding.root.findViewById<View>(R.id.metadataView).visibility = View.VISIBLE
             binding.moreOptionsButton.visibility = View.VISIBLE
-            binding.topControls.orientation = LinearLayout.VERTICAL
-            binding.primaryControls.layoutParams.width = LinearLayout.LayoutParams.MATCH_PARENT
             binding.secondaryControls.visibility = View.INVISIBLE
             binding.moreOptionsButton.setImageDrawable(
                 AppCompatResources.getDrawable(player.context, R.drawable.ic_expand_more)
@@ -183,30 +154,20 @@ class PlayerLayoutController(private val player: Player) {
     }
 
     /**
-     * Changes padding, size of elements based on player selected right now.
-     * Popup player has small padding in comparison with the main player
+     * Changes padding, size of elements of the main player.
      */
     fun setupElementsSize() {
-        val binding = player.binding
-        val res: Resources = player.context.resources
-        val buttonsMinWidth: Int
-        val playerTopPad: Int
-        val controlsPad: Int
-        val buttonsPad: Int
-
-        if (player.popupPlayerSelected()) {
-            buttonsMinWidth = 0
-            playerTopPad = 0
-            controlsPad = res.getDimensionPixelSize(R.dimen.player_popup_controls_padding)
-            buttonsPad = res.getDimensionPixelSize(R.dimen.player_popup_buttons_padding)
-        } else if (player.videoPlayerSelected()) {
-            buttonsMinWidth = res.getDimensionPixelSize(R.dimen.player_main_buttons_min_width)
-            playerTopPad = res.getDimensionPixelSize(R.dimen.player_main_top_padding)
-            controlsPad = res.getDimensionPixelSize(R.dimen.player_main_controls_padding)
-            buttonsPad = res.getDimensionPixelSize(R.dimen.player_main_buttons_padding)
-        } else {
+        if (!player.videoPlayerSelected()) {
             return
         }
+
+        val binding = player.binding
+        val res: Resources = player.context.resources
+
+        val buttonsMinWidth = res.getDimensionPixelSize(R.dimen.player_main_buttons_min_width)
+        val playerTopPad = res.getDimensionPixelSize(R.dimen.player_main_top_padding)
+        val controlsPad = res.getDimensionPixelSize(R.dimen.player_main_controls_padding)
+        val buttonsPad = res.getDimensionPixelSize(R.dimen.player_main_buttons_padding)
 
         binding.topControls.setPaddingRelative(controlsPad, playerTopPad, controlsPad, 0)
         binding.bottomControls.setPaddingRelative(controlsPad, 0, controlsPad, 0)

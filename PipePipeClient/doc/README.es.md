@@ -50,7 +50,6 @@ NewPipe no usa ninguna librería del framework de Google, ni la API de YouTube. 
 * Mostrar información general sobre videos
 * Mirar videos de YouTube
 * Modo de solo audio en videos de YouTube
-* Modo pop-up (reproductor flotante)
 * Elegir un reproductor de video externo para mirar videos
 * Descargar videos
 * Descargar solo audio

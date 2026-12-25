@@ -344,9 +344,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
         controls.playlistCtrlPlayAllButton.setOnClickListener {
             withPlayQueue { NavigationHelper.playOnMainPlayer(activity, it) }
         }
-        controls.playlistCtrlPlayPopupButton.setOnClickListener {
-            withPlayQueue { NavigationHelper.playOnPopupPlayer(activity, it, false) }
-        }
         controls.playlistCtrlPlayBgButton.setOnClickListener {
             val shuffle = PreferenceManager.getDefaultSharedPreferences(requireContext())
                 .getBoolean(getString(R.string.random_music_play_mode_key), false)
@@ -357,10 +354,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
                     NavigationHelper.playOnBackgroundPlayer(activity, it, false)
                 }
             }
-        }
-        controls.playlistCtrlPlayPopupButton.setOnLongClickListener {
-            withPlayQueue { NavigationHelper.enqueueOnPlayer(activity, it, PlayerService.PlayerType.POPUP) }
-            true
         }
         controls.playlistCtrlPlayBgButton.setOnLongClickListener {
             withPlayQueue { NavigationHelper.enqueueOnPlayer(activity, it, PlayerService.PlayerType.AUDIO) }

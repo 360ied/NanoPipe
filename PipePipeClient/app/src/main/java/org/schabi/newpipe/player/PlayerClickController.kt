@@ -70,7 +70,6 @@ class PlayerClickController(private val player: Player) :
         binding.moreOptionsButton.setOnLongClickListener(this)
         binding.share.setOnClickListener(this)
         binding.share.setOnLongClickListener(this)
-        binding.fullScreenButton.setOnClickListener(this)
         binding.screenRotationButton.setOnClickListener(this)
         binding.lockButton.setOnClickListener(this)
         binding.unlockButton.setOnClickListener(this)
@@ -116,14 +115,6 @@ class PlayerClickController(private val player: Player) :
             onOpenInBrowserClicked()
         } else if (v.id == binding.sleepTimer.id) {
             onSleepTimerClicked()
-        } else if (v.id == binding.fullScreenButton.id) {
-            player.setRecovery()
-            if (player.popupPlayerSelected()) {
-                // Clean up popup properly before switching to main player
-                player.service.stopService()
-            }
-            NavigationHelper.playOnMainPlayer(player.context, player.playQueue!!, true)
-            return
         } else if (v.id == binding.screenRotationButton.id) {
             player.changeFullscreen(!player.isFullscreen)
         } else if (v.id == binding.lockButton.id) {

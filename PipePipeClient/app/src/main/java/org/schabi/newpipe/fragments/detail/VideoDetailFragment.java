@@ -536,8 +536,6 @@ public final class VideoDetailFragment
         final int id = v.getId();
         if (id == R.id.detail_controls_background) {
             openBackgroundPlayer(false);
-        } else if (id == R.id.detail_controls_popup) {
-            openPopupPlayer(false);
         } else if (id == R.id.detail_controls_playlist_append) {
             if (getFM() != null && currentInfo != null) {
                 disposables.add(
@@ -649,8 +647,6 @@ public final class VideoDetailFragment
         final int id = v.getId();
         if (id == R.id.detail_controls_background) {
             openBackgroundPlayer(true);
-        } else if (id == R.id.detail_controls_popup) {
-            openPopupPlayer(true);
         } else if (id == R.id.detail_controls_download) {
             NavigationHelper.openDownloads(activity);
         } else if (id == R.id.overlay_thumbnail || id == R.id.overlay_metadata_layout) {
@@ -762,7 +758,6 @@ public final class VideoDetailFragment
                     R.color.transparent_background_color);
             binding.detailControlsPlaylistAppend.setBackgroundColor(transparent);
             binding.detailControlsBackground.setBackgroundColor(transparent);
-            binding.detailControlsPopup.setBackgroundColor(transparent);
             binding.detailControlsDownload.setBackgroundColor(transparent);
             binding.detailControlsShare.setBackgroundColor(transparent);
             binding.detailControlsOpenInBrowser.setBackgroundColor(transparent);
@@ -784,8 +779,6 @@ public final class VideoDetailFragment
 
         binding.detailControlsBackground.setOnClickListener(this);
         binding.detailControlsBackground.setOnLongClickListener(this);
-        binding.detailControlsPopup.setOnClickListener(this);
-        binding.detailControlsPopup.setOnLongClickListener(this);
         binding.detailControlsPlaylistAppend.setOnClickListener(this);
         binding.detailControlsPlaylistAppend.setOnLongClickListener(this);
         binding.detailControlsDownload.setOnClickListener(this);
@@ -817,7 +810,6 @@ public final class VideoDetailFragment
         binding.overlayPlayQueueButton.setOnClickListener(this);
 
         binding.detailControlsBackground.setOnTouchListener(getOnControlsTouchListener());
-        binding.detailControlsPopup.setOnTouchListener(getOnControlsTouchListener());
 
         binding.appBarLayout.addOnOffsetChangedListener((layout, verticalOffset) -> {
             // prevent useless updates to tab layout visibility if nothing changed
@@ -1385,32 +1377,6 @@ public final class VideoDetailFragment
         }
     }
 
-    private void openPopupPlayer(final boolean append) {
-        if (!PermissionHelper.isPopupEnabled(activity)) {
-            PermissionHelper.showPopupEnablementToast(activity);
-            return;
-        }
-
-        // See UI changes while remote playQueue changes
-        if (!isPlayerAvailable()) {
-            playerHolder.startService(false, this);
-        } else {
-            // FIXME Workaround #7427
-            player.setRecovery();
-        }
-
-        if (isPlayerAvailable()) {
-            player.changeFullscreen(false);
-        }
-
-        final PlayQueue queue = setupPlayQueueForIntent(append);
-        if (append) { //resumePlayback: false
-            NavigationHelper.enqueueOnPlayer(activity, queue, PlayerType.POPUP);
-        } else {
-            NavigationHelper.playOnPopupPlayer(activity, queue, true);
-        }
-    }
-
     /**
      * Opens the video player and records an explicit fullscreen request when requested.
      *
@@ -1471,7 +1437,7 @@ public final class VideoDetailFragment
         final PlayQueue queue = setupPlayQueueForIntent(false);
         PlaybackStartupTrace.mark(pendingStartupTraceId, "play_queue_ready");
 
-        // Video view can have elements visible from popup,
+        // Video view can have elements visible from the previous playback,
         // We hide it here but once it ready the view will be shown in handleIntent()
         if (playerService.getView() != null) {
             playerService.getView().setVisibility(View.GONE);
@@ -2096,7 +2062,6 @@ public final class VideoDetailFragment
 
         final boolean noVideoStreams = info.getStreamType() != StreamType.LIVE_STREAM
                 && info.getVideoStreams().isEmpty() && info.getVideoOnlyStreams().isEmpty();
-        binding.detailControlsPopup.setVisibility(noVideoStreams ? View.GONE : View.VISIBLE);
         binding.detailThumbnailPlayButton.setImageResource(
                 noVideoStreams ? R.drawable.ic_headset_shadow : R.drawable.ic_play_arrow_shadow);
     }
@@ -2326,7 +2291,7 @@ public final class VideoDetailFragment
             item.setTitle(info.getName());
             item.setUrl(info.getUrl());
         }
-        // They are not equal when user watches something in popup while browsing in fragment and
+        // They are not equal when user listens to something in background while browsing in fragment and
         // then changes screen orientation. In that case the fragment will set itself as
         // a service listener and will receive initial call to onMetadataUpdate()
         if (!queue.equals(playQueue)) {

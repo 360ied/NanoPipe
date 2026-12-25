@@ -66,7 +66,7 @@ class PlayerUiModeController(private val player: Player) {
         if (!pendingFullscreen) {
             return
         }
-        if (player.audioPlayerSelected() || player.popupPlayerSelected()) {
+        if (player.audioPlayerSelected()) {
             // Only the main video player can be shown fullscreen, so the request is not for this.
             pendingFullscreen = false
             return
@@ -86,7 +86,6 @@ class PlayerUiModeController(private val player: Player) {
             Log.d(Player.TAG, "setFullscreen() called with: fullscreen = [$fullscreen]")
         }
         if (isFullscreen == fullscreen
-            || player.popupPlayerSelected()
             || player.exoPlayerIsNull()
             || !player.listeners.hasFragmentListener()
         ) {
@@ -131,8 +130,7 @@ class PlayerUiModeController(private val player: Player) {
 
     /** Whether entering fullscreen now would actually reach the screen. */
     private fun canEnterFullscreen(): Boolean =
-        !player.popupPlayerSelected()
-            && !player.exoPlayerIsNull()
+        !player.exoPlayerIsNull()
             && player.listeners.hasFragmentListener()
             // The detail fragment ignores a fullscreen it cannot react to: without the player view
             // attached to an activity it neither hides the related items of the tablet layout nor

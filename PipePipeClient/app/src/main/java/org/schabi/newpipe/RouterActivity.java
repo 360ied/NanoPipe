@@ -41,14 +41,10 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
-import org.schabi.newpipe.extractor.Info;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.StreamingService.LinkType;
-import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.exceptions.*;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.ktx.ExceptionUtils;
 import org.schabi.newpipe.local.dialog.PlaylistDialog;
 import org.schabi.newpipe.player.PlayerService;
@@ -81,7 +77,6 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
-import io.reactivex.rxjava3.functions.Consumer;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 /**
@@ -265,7 +260,6 @@ public class RouterActivity extends AppCompatActivity {
         final String showInfoKey = getString(R.string.show_info_key);
         final String videoPlayerKey = getString(R.string.video_player_key);
         final String backgroundPlayerKey = getString(R.string.background_player_key);
-        final String popupPlayerKey = getString(R.string.popup_player_key);
         final String downloadKey = getString(R.string.download_key);
         final String addToPlaylistKey = getString(R.string.add_to_playlist_key);
         final String alwaysAskKey = getString(R.string.always_ask_open_action_key);
@@ -294,8 +288,7 @@ public class RouterActivity extends AppCompatActivity {
         } else {
             final boolean isExtVideoEnabled = false;
             final boolean isExtAudioEnabled = false;
-            final boolean isVideoPlayerSelected = selectedChoiceKey.equals(videoPlayerKey)
-                    || selectedChoiceKey.equals(popupPlayerKey);
+            final boolean isVideoPlayerSelected = selectedChoiceKey.equals(videoPlayerKey);
             final boolean isAudioPlayerSelected = selectedChoiceKey.equals(backgroundPlayerKey);
 
             if (currentLinkType != LinkType.STREAM) {
@@ -444,9 +437,6 @@ public class RouterActivity extends AppCompatActivity {
         final AdapterChoiceItem showInfo = new AdapterChoiceItem(
                 getString(R.string.show_info_key), getString(R.string.show_info),
                 R.drawable.ic_info_outline);
-        final AdapterChoiceItem popupPlayer = new AdapterChoiceItem(
-                getString(R.string.popup_player_key), getString(R.string.popup_player),
-                R.drawable.ic_picture_in_picture);
         final AdapterChoiceItem backgroundPlayer = new AdapterChoiceItem(
                 getString(R.string.background_player_key), getString(R.string.background_player),
                 R.drawable.ic_headset);
@@ -482,9 +472,6 @@ public class RouterActivity extends AppCompatActivity {
                 }
             }
 
-            if (capabilities.contains(VIDEO)) {
-                returnList.add(popupPlayer);
-            }
             if (capabilities.contains(AUDIO)) {
                 returnList.add(backgroundPlayer);
             }
@@ -502,7 +489,6 @@ public class RouterActivity extends AppCompatActivity {
             returnList.add(showInfo);
             if (capabilities.contains(VIDEO) && !isExtVideoEnabled) {
                 returnList.add(videoPlayer);
-                returnList.add(popupPlayer);
             }
             if (capabilities.contains(AUDIO) && !isExtAudioEnabled) {
                 returnList.add(backgroundPlayer);
@@ -547,13 +533,6 @@ public class RouterActivity extends AppCompatActivity {
                     .apply();
         }
 
-        if (selectedChoiceKey.equals(getString(R.string.popup_player_key))
-                && !PermissionHelper.isPopupEnabled(this)) {
-            PermissionHelper.showPopupEnablementToast(this);
-            finish();
-            return;
-        }
-
         if (selectedChoiceKey.equals(getString(R.string.download_key))) {
             if (PermissionHelper.checkStoragePermissions(this,
                     PermissionHelper.DOWNLOAD_DIALOG_REQUEST_CODE)) {
@@ -585,13 +564,77 @@ public class RouterActivity extends AppCompatActivity {
             return;
         }
 
-        final Intent intent = new Intent(this, FetcherService.class);
         final Choice choice = new Choice(currentService.getServiceId(), currentLinkType,
                 currentUrl, selectedChoiceKey);
+        if (selectedChoiceKey.equals(getString(R.string.video_player_key))) {
+            openVideoPlayer(choice);
+            return;
+        }
+
+        final Intent intent = new Intent(this, FetcherService.class);
         intent.putExtra(FetcherService.KEY_CHOICE, choice);
         startService(intent);
 
         finish();
+    }
+
+    /**
+     * Fetches the content here instead of in {@link FetcherService}, because Android does not let
+     * the service open the player once this activity is finished.
+     *
+     * @param choice the content to play
+     */
+    private void openVideoPlayer(final Choice choice) {
+        Toast.makeText(
+                getApplicationContext(),
+                getString(R.string.processing_may_take_a_moment),
+                Toast.LENGTH_SHORT)
+                .show();
+
+        disposables.add(fetchPlayQueue(choice)
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(playQueue -> {
+                    NavigationHelper.playOnMainPlayer(this, playQueue, false);
+                    finish();
+                }, throwable -> handleError(this, getErrorInfo(choice, throwable))));
+    }
+
+    private static Single<PlayQueue> fetchPlayQueue(final Choice choice) {
+        switch (choice.linkType) {
+            case STREAM:
+                return ExtractorHelper.getStreamInfo(choice.serviceId, choice.url, false)
+                        .map(SinglePlayQueue::new);
+            case CHANNEL:
+                return ExtractorHelper.getChannelInfo(choice.serviceId, choice.url, false)
+                        .map(ChannelPlayQueue::new);
+            case PLAYLIST:
+                return ExtractorHelper.getPlaylistInfo(choice.serviceId, choice.url, false)
+                        .map(PlaylistPlayQueue::new);
+            default:
+                return Single.error(new IllegalArgumentException(
+                        "Cannot play link type " + choice.linkType));
+        }
+    }
+
+    private static ErrorInfo getErrorInfo(final Choice choice, final Throwable throwable) {
+        final UserAction userAction;
+        switch (choice.linkType) {
+            case STREAM:
+                userAction = UserAction.REQUESTED_STREAM;
+                break;
+            case CHANNEL:
+                userAction = UserAction.REQUESTED_CHANNEL;
+                break;
+            case PLAYLIST:
+                userAction = UserAction.REQUESTED_PLAYLIST;
+                break;
+            default:
+                userAction = UserAction.SOMETHING_ELSE;
+                break;
+        }
+        return new ErrorInfo(throwable, userAction,
+                choice.url + " opened with " + choice.playerChoice, choice.serviceId);
     }
 
     private void openAddToPlaylistDialog() {
@@ -702,6 +745,7 @@ public class RouterActivity extends AppCompatActivity {
         }
     }
 
+    /** Fetches a content and plays it in the background player. */
     public static class FetcherService extends IntentService {
 
         public static final String KEY_CHOICE = "key_choice";
@@ -732,79 +776,15 @@ public class RouterActivity extends AppCompatActivity {
             handleChoice(playerChoice);
         }
 
-        public void handleChoice(final Choice choice) {
-            Single<? extends Info> single = null;
-            UserAction userAction = UserAction.SOMETHING_ELSE;
-
-            switch (choice.linkType) {
-                case STREAM:
-                    single = ExtractorHelper.getStreamInfo(choice.serviceId, choice.url, false);
-                    userAction = UserAction.REQUESTED_STREAM;
-                    break;
-                case CHANNEL:
-                    single = ExtractorHelper.getChannelInfo(choice.serviceId, choice.url, false);
-                    userAction = UserAction.REQUESTED_CHANNEL;
-                    break;
-                case PLAYLIST:
-                    single = ExtractorHelper.getPlaylistInfo(choice.serviceId, choice.url, false);
-                    userAction = UserAction.REQUESTED_PLAYLIST;
-                    break;
-            }
-
-
-            if (single != null) {
-                final UserAction finalUserAction = userAction;
-                final Consumer<Info> resultHandler = getResultHandler(choice);
-                fetcher = single
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe(info -> {
-                            resultHandler.accept(info);
-                            if (fetcher != null) {
-                                fetcher.dispose();
-                            }
-                        }, throwable -> handleError(this, new ErrorInfo(throwable, finalUserAction,
-                                choice.url + " opened with " + choice.playerChoice,
-                                choice.serviceId)));
-            }
-        }
-
-        public Consumer<Info> getResultHandler(final Choice choice) {
-            return info -> {
-                final String videoPlayerKey = getString(R.string.video_player_key);
-                final String backgroundPlayerKey = getString(R.string.background_player_key);
-                final String popupPlayerKey = getString(R.string.popup_player_key);
-
-                final SharedPreferences preferences = PreferenceManager
-                        .getDefaultSharedPreferences(this);
-                final boolean isExtVideoEnabled = false;
-                final boolean isExtAudioEnabled = false;
-
-                final PlayQueue playQueue;
-                if (info instanceof StreamInfo) {
-                    if (choice.playerChoice.equals(backgroundPlayerKey) && isExtAudioEnabled) {
-                        NavigationHelper.playOnExternalAudioPlayer(this, (StreamInfo) info);
-                        return;
-                    } else if (choice.playerChoice.equals(videoPlayerKey) && isExtVideoEnabled) {
-                        NavigationHelper.playOnExternalVideoPlayer(this, (StreamInfo) info);
-                        return;
-                    }
-                    playQueue = new SinglePlayQueue((StreamInfo) info);
-                } else if (info instanceof ChannelInfo) {
-                    playQueue = new ChannelPlayQueue((ChannelInfo) info);
-                } else if (info instanceof PlaylistInfo) {
-                    playQueue = new PlaylistPlayQueue((PlaylistInfo) info);
-                } else {
-                    return;
-                }
-
-                if (choice.playerChoice.equals(videoPlayerKey)) {
-                    NavigationHelper.playOnMainPlayer(this, playQueue, false);
-                } else if (choice.playerChoice.equals(backgroundPlayerKey)) {
-                    NavigationHelper.playOnBackgroundPlayer(this, playQueue, true);
-                } else if (choice.playerChoice.equals(popupPlayerKey)) {
-                    NavigationHelper.playOnPopupPlayer(this, playQueue, true);
-                }
-            };
+        private void handleChoice(final Choice choice) {
+            fetcher = fetchPlayQueue(choice)
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(playQueue -> {
+                        NavigationHelper.playOnBackgroundPlayer(this, playQueue, true);
+                        if (fetcher != null) {
+                            fetcher.dispose();
+                        }
+                    }, throwable -> handleError(this, getErrorInfo(choice, throwable)));
         }
 
         @Override

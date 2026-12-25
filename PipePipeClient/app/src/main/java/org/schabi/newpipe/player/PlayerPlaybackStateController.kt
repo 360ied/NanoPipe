@@ -262,13 +262,11 @@ class PlayerPlaybackStateController(private val player: Player) {
             // Only when the player owns the screen: on Android TV an embedded player
             // (bottom sheet / sticky player) must not steal the D-pad focus from the
             // page content, e.g. when returning from another activity
-            if (!player.isQueueVisible
-                    && (player.isFullscreen || player.popupPlayerSelected())) {
+            if (!player.isQueueVisible && player.isFullscreen) {
                 player.binding.playPauseButton.requestFocus()
             }
         }
 
-        player.changePopupWindowFlags(Player.ONGOING_PLAYBACK_WINDOW_FLAGS)
         player.binding.root.keepScreenOn = true
 
         NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
@@ -310,15 +308,13 @@ class PlayerPlaybackStateController(private val player: Player) {
                 animatePlayButtons(true, 200)
                 // Same as in onPlaying(): an embedded player must not steal focus from
                 // the detail page content, e.g. the comments list
-                if (!player.isQueueVisible
-                        && (player.isFullscreen || player.popupPlayerSelected())) {
+                if (!player.isQueueVisible && player.isFullscreen) {
                     player.binding.playPauseButton.requestFocus()
                 }
             }
         }
-        player.changePopupWindowFlags(Player.IDLE_WINDOW_FLAGS)
 
-        // Remove running notification when user does not want minimization to background or popup
+        // Remove running notification when user does not want minimization to background
         if (PlayerHelper.getMinimizeOnExitAction(player.context)
             == PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_NONE
             && player.videoPlayerSelected()
@@ -360,7 +356,6 @@ class PlayerPlaybackStateController(private val player: Player) {
         }
 
         player.binding.root.keepScreenOn = false
-        player.changePopupWindowFlags(Player.IDLE_WINDOW_FLAGS)
 
         NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
 

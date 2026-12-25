@@ -26,9 +26,6 @@
     <string name="auto_queue_key">auto_queue_key</string>
     <string name="screen_brightness_key">screen_brightness_key</string>
     <string name="screen_brightness_timestamp_key">screen_brightness_timestamp_key</string>
-    <string name="popup_saved_width_key">popup_saved_width</string>
-    <string name="popup_saved_x_key">popup_saved_x</string>
-    <string name="popup_saved_y_key">popup_saved_y</string>
 
     <string name="seek_duration_key">seek_duration</string>
     <string name="seek_duration_default_value">10000</string>
@@ -84,16 +81,13 @@
     <string name="minimize_on_exit_value">@string/minimize_on_exit_background_key</string>
     <string name="minimize_on_exit_none_key">minimize_on_exit_none_key</string>
     <string name="minimize_on_exit_background_key">minimize_on_exit_background_key</string>
-    <string name="minimize_on_exit_popup_key">minimize_on_exit_popup_key</string>
     <string-array name="minimize_on_exit_action_key">
         <item>@string/minimize_on_exit_none_key</item>
         <item>@string/minimize_on_exit_background_key</item>
-        <item>@string/minimize_on_exit_popup_key</item>
     </string-array>
     <string-array name="minimize_on_exit_action_description">
         <item>@string/minimize_on_exit_none_description</item>
         <item>@string/minimize_on_exit_background_description</item>
-        <item>@string/minimize_on_exit_popup_description</item>
     </string-array>
 
     <string name="start_main_player_fullscreen_key">start_main_player_fullscreen_key</string>
@@ -119,8 +113,6 @@
     <string name="seekbar_preview_thumbnail_none">seekbar_preview_thumbnail_none</string>
     <string name="default_resolution_key">default_resolution</string>
     <string name="default_resolution_value">720p</string>
-    <string name="default_popup_resolution_key">default_popup_resolution</string>
-    <string name="default_popup_resolution_value">480p</string>
     <string name="best_resolution_key">best_resolution</string>
 
     <string-array name="resolution_list_values">
@@ -378,7 +370,6 @@
     <string name="show_info_key">show_info</string>
     <string name="video_player_key">video_player</string>
     <string name="background_player_key">background_player</string>
-    <string name="popup_player_key">popup_player</string>
     <string name="download_key">download</string>
     <string name="add_to_playlist_key">add_to_playlist</string>
     <string name="always_ask_open_action_key">always_ask_player</string>
@@ -387,7 +378,6 @@
         <item>@string/show_info</item>
         <item>@string/video_player</item>
         <item>@string/background_player</item>
-        <item>@string/popup_player</item>
         <item>@string/download</item>
         <item>@string/add_to_playlist</item>
         <item>@string/always_ask_open_action</item>
@@ -396,7 +386,6 @@
         <item>@string/show_info_key</item>
         <item>@string/video_player_key</item>
         <item>@string/background_player_key</item>
-        <item>@string/popup_player_key</item>
         <item>@string/download_key</item>
         <item>@string/add_to_playlist_key</item>
         <item>@string/always_ask_open_action_key</item>

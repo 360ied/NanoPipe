@@ -7,17 +7,12 @@ import android.util.Log
 import android.view.*
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
-import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.PlayerGestureController
 import org.schabi.newpipe.player.PlayerPlaybackState
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.helper.PlayerHelper.MinimizeGestureMode
-import org.schabi.newpipe.player.helper.PlayerHelper.savePopupPositionAndSizeToPrefs
 import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Base gesture handling for [Player]
@@ -40,7 +35,7 @@ abstract class BasePlayerGestureListener(
         service,
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
-                if (!gestureController.isPinchToZoomEnabled || player.popupPlayerSelected()) return false
+                if (!gestureController.isPinchToZoomEnabled) return false
                 isPinchingInMain = true
                 suppressMainGestureUntilUp = true
                 gestureController.onPinchZoomStart(detector.focusX, detector.focusY)
@@ -60,15 +55,14 @@ abstract class BasePlayerGestureListener(
     )
 
     // ///////////////////////////////////////////////////////////////////
-    // Abstract methods for VIDEO and POPUP
+    // Abstract methods
     // ///////////////////////////////////////////////////////////////////
 
     abstract fun onDoubleTap(event: MotionEvent, portion: DisplayPortion)
 
-    abstract fun onSingleTap(playerType: PlayerService.PlayerType)
+    abstract fun onSingleTap()
 
     abstract fun onScroll(
-        playerType: PlayerService.PlayerType,
         portion: DisplayPortion,
         initialEvent: MotionEvent,
         movingEvent: MotionEvent,
@@ -76,34 +70,11 @@ abstract class BasePlayerGestureListener(
         distanceY: Float
     )
 
-    abstract fun onScrollEnd(playerType: PlayerService.PlayerType, event: MotionEvent)
-
-    // ///////////////////////////////////////////////////////////////////
-    // Abstract methods for POPUP (exclusive)
-    // ///////////////////////////////////////////////////////////////////
-
-    abstract fun onPopupResizingStart()
-
-    abstract fun onPopupResizingEnd()
-
-    private var initialPopupX: Int = -1
-    private var initialPopupY: Int = -1
+    abstract fun onScrollEnd(event: MotionEvent)
 
     private var isMovingInMain = false
     private var isPinchingInMain = false
     private var suppressMainGestureUntilUp = false
-    private var isMovingInPopup = false
-    private var isResizing = false
-
-    private val tossFlingVelocity = PlayerHelper.getTossFlingVelocity()
-
-    // [popup] initial coordinates and distance between fingers
-    private var initPointerDistance = -1.0
-    private var initFirstPointerX = -1f
-    private var initFirstPointerY = -1f
-    private var initSecPointerX = -1f
-    private var initSecPointerY = -1f
-
     // ///////////////////////////////////////////////////////////////////
     // onTouch implementation
     // ///////////////////////////////////////////////////////////////////
@@ -115,11 +86,7 @@ abstract class BasePlayerGestureListener(
             }
             return true
         }
-        return if (player.popupPlayerSelected()) {
-            onTouchInPopup(v, event)
-        } else {
-            onTouchInMain(v, event)
-        }
+        return onTouchWhileUnlocked(v, event)
     }
 
     private var velocityTracker: VelocityTracker? = null
@@ -135,7 +102,7 @@ abstract class BasePlayerGestureListener(
     private var mainStreamDownY = 0f
     private var mainStreamDownPortion = DisplayPortion.MIDDLE
 
-    private fun onTouchInMain(v: View, event: MotionEvent): Boolean {
+    private fun onTouchWhileUnlocked(v: View, event: MotionEvent): Boolean {
         if (gestureController.isPinchToZoomEnabled &&
             event.actionMasked == MotionEvent.ACTION_POINTER_DOWN
         ) {
@@ -228,7 +195,7 @@ abstract class BasePlayerGestureListener(
 
                 if (isMovingInMain) {
                     isMovingInMain = false
-                    onScrollEnd(PlayerService.PlayerType.VIDEO, event)
+                    onScrollEnd(event)
                 } else if (gestureController.longPressSpeedingEnabled) {
                     stopLongPressSpeeding()
                 }
@@ -236,107 +203,6 @@ abstract class BasePlayerGestureListener(
         }
 
         return true
-    }
-
-    private fun onTouchInPopup(v: View, event: MotionEvent): Boolean {
-        gestureController.gestureDetector.onTouchEvent(event)
-        if (event.pointerCount == 2 && !isMovingInPopup && !isResizing) {
-            if (DEBUG) {
-                Log.d(TAG, "onTouch() 2 finger pointer detected, enabling resizing.")
-            }
-            onPopupResizingStart()
-
-            // record coordinates of fingers
-            initFirstPointerX = event.getX(0)
-            initFirstPointerY = event.getY(0)
-            initSecPointerX = event.getX(1)
-            initSecPointerY = event.getY(1)
-            // record distance between fingers
-            initPointerDistance = hypot(
-                initFirstPointerX - initSecPointerX.toDouble(),
-                initFirstPointerY - initSecPointerY.toDouble()
-            )
-
-            isResizing = true
-        }
-        if (event.action == MotionEvent.ACTION_MOVE && !isMovingInPopup && isResizing) {
-            if (DEBUG) {
-                Log.d(
-                    TAG,
-                    "onTouch() ACTION_MOVE > v = [$v], e1.getRaw =" +
-                        "[${event.rawX}, ${event.rawY}]"
-                )
-            }
-            return handleMultiDrag(event)
-        }
-        if (event.action == MotionEvent.ACTION_UP) {
-            if (DEBUG) {
-                Log.d(
-                    TAG,
-                    "onTouch() ACTION_UP > v = [$v], e1.getRaw =" +
-                        " [${event.rawX}, ${event.rawY}]"
-                )
-            }
-            if (isMovingInPopup) {
-                isMovingInPopup = false
-                onScrollEnd(PlayerService.PlayerType.POPUP, event)
-            }
-            if (isResizing) {
-                isResizing = false
-
-                initPointerDistance = (-1).toDouble()
-                initFirstPointerX = (-1).toFloat()
-                initFirstPointerY = (-1).toFloat()
-                initSecPointerX = (-1).toFloat()
-                initSecPointerY = (-1).toFloat()
-
-                onPopupResizingEnd()
-                player.changeState(player.currentState)
-            }
-            if (!player.isPopupClosing) {
-                savePopupPositionAndSizeToPrefs(player)
-            }
-        }
-
-        v.performClick()
-        return true
-    }
-
-    private fun handleMultiDrag(event: MotionEvent): Boolean {
-        if (initPointerDistance != -1.0 && event.pointerCount == 2) {
-            // get the movements of the fingers
-            val firstPointerMove = hypot(
-                event.getX(0) - initFirstPointerX.toDouble(),
-                event.getY(0) - initFirstPointerY.toDouble()
-            )
-            val secPointerMove = hypot(
-                event.getX(1) - initSecPointerX.toDouble(),
-                event.getY(1) - initSecPointerY.toDouble()
-            )
-
-            // minimum threshold beyond which pinch gesture will work
-            val minimumMove = ViewConfiguration.get(service).scaledTouchSlop
-
-            if (max(firstPointerMove, secPointerMove) > minimumMove) {
-                // calculate current distance between the pointers
-                val currentPointerDistance = hypot(
-                    event.getX(0) - event.getX(1).toDouble(),
-                    event.getY(0) - event.getY(1).toDouble()
-                )
-
-                val popupWidth = player.popupLayoutParams!!.width.toDouble()
-                // change co-ordinates of popup so the center stays at the same position
-                val newWidth = popupWidth * currentPointerDistance / initPointerDistance
-                initPointerDistance = currentPointerDistance
-                player.popupLayoutParams!!.x += ((popupWidth - newWidth) / 2.0).toInt()
-
-                player.checkPopupPositionBounds()
-                player.updateScreenSize()
-                player.changePopupSize(min(player.screenWidth.toDouble(), newWidth).toInt())
-                return true
-            }
-        }
-        return false
     }
 
     // ///////////////////////////////////////////////////////////////////
@@ -352,29 +218,14 @@ abstract class BasePlayerGestureListener(
             return true
         }
 
-        return if (player.popupPlayerSelected())
-            onDownInPopup(e)
-        else
-            true
-    }
-
-    private fun onDownInPopup(e: MotionEvent): Boolean {
-        // Fix popup position when the user touch it, it may have the wrong one
-        // because the soft input is visible (the draggable area is currently resized).
-        player.updateScreenSize()
-        player.checkPopupPositionBounds()
-        player.popupLayoutParams?.let {
-            initialPopupX = it.x
-            initialPopupY = it.y
-        }
-        return super.onDown(e)
+        return true
     }
 
     override fun onDoubleTap(e: MotionEvent): Boolean {
         if (DEBUG)
             Log.d(TAG, "onDoubleTap called with e = [$e]")
 
-        if (!player.popupPlayerSelected() && gestureController.isZoomed) {
+        if (gestureController.isZoomed) {
             gestureController.animateResetZoom()
             return true
         }
@@ -390,19 +241,10 @@ abstract class BasePlayerGestureListener(
         if (isDoubleTapping)
             return true
 
-        if (player.popupPlayerSelected()) {
-            if (player.exoPlayerIsNull())
-                return false
-
-            onSingleTap(PlayerService.PlayerType.POPUP)
+        if (player.currentState == PlayerPlaybackState.BLOCKED)
             return true
-        } else {
-            super.onSingleTapConfirmed(e)
-            if (player.currentState == PlayerPlaybackState.BLOCKED)
-                return true
 
-            onSingleTap(PlayerService.PlayerType.VIDEO)
-        }
+        onSingleTap()
         return true
     }
 
@@ -410,19 +252,13 @@ abstract class BasePlayerGestureListener(
     private var longPressSpeed = 1f
 
     override fun onLongPress(e: MotionEvent) {
-        if (player.popupPlayerSelected()) {
-            player.updateScreenSize()
-            player.checkPopupPositionBounds()
-            player.changePopupSize(player.screenWidth.toInt())
-        } else {
-            gestureController.longPressSpeedingEnabled = true
-            speedBeforeLongPress = player.playbackSpeed
-            player.playbackSpeed = speedBeforeLongPress * gestureController.longPressSpeedingFactor
-            longPressSpeed = player.playbackSpeed
-            val display = gestureController.swipeSpeedDisplay
-            display.text = String.format(java.util.Locale.getDefault(), "%.1fx", longPressSpeed)
-            display.animate(true, Player.DEFAULT_CONTROLS_DURATION.toLong(), AnimationType.SCALE_AND_ALPHA)
-        }
+        gestureController.longPressSpeedingEnabled = true
+        speedBeforeLongPress = player.playbackSpeed
+        player.playbackSpeed = speedBeforeLongPress * gestureController.longPressSpeedingFactor
+        longPressSpeed = player.playbackSpeed
+        val display = gestureController.swipeSpeedDisplay
+        display.text = String.format(java.util.Locale.getDefault(), "%.1fx", longPressSpeed)
+        display.animate(true, Player.DEFAULT_CONTROLS_DURATION.toLong(), AnimationType.SCALE_AND_ALPHA)
     }
 
     private fun stopLongPressSpeeding() {
@@ -434,51 +270,21 @@ abstract class BasePlayerGestureListener(
         gestureController.swipeSpeedDisplay.animate(false, 200, AnimationType.SCALE_AND_ALPHA, 200)
     }
 
+    override fun onFling(
+        e1: MotionEvent?,
+        e2: MotionEvent,
+        velocityX: Float,
+        velocityY: Float
+    ): Boolean = true
+
     override fun onScroll(
         initialEvent: MotionEvent?,
         movingEvent: MotionEvent,
         distanceX: Float,
         distanceY: Float
     ): Boolean {
-        return if (player.popupPlayerSelected()) {
-            onScrollInPopup(initialEvent!!, movingEvent, distanceX, distanceY)
-        } else {
-            onScrollInMain(initialEvent!!, movingEvent, distanceX, distanceY)
-        }
-    }
+        if (initialEvent == null) return false
 
-    override fun onFling(
-        e1: MotionEvent?,
-        e2: MotionEvent,
-        velocityX: Float,
-        velocityY: Float
-    ): Boolean {
-        return if (player.popupPlayerSelected()) {
-            val absVelocityX = abs(velocityX)
-            val absVelocityY = abs(velocityY)
-            if (absVelocityX.coerceAtLeast(absVelocityY) > tossFlingVelocity) {
-                if (absVelocityX > tossFlingVelocity) {
-                    player.popupLayoutParams!!.x = velocityX.toInt()
-                }
-                if (absVelocityY > tossFlingVelocity) {
-                    player.popupLayoutParams!!.y = velocityY.toInt()
-                }
-                player.checkPopupPositionBounds()
-                player.windowManager!!.updateViewLayout(player.rootView, player.popupLayoutParams)
-                return true
-            }
-            return false
-        } else {
-            true
-        }
-    }
-
-    private fun onScrollInMain(
-        initialEvent: MotionEvent,
-        movingEvent: MotionEvent,
-        distanceX: Float,
-        distanceY: Float
-    ): Boolean {
         // While zoomed in, every single-finger drag pans the viewport instead of seeking or
         // changing volume/brightness/speed.
         if (gestureController.isZoomed) {
@@ -504,7 +310,6 @@ abstract class BasePlayerGestureListener(
         isMovingInMain = true
 
         onScroll(
-            PlayerService.PlayerType.VIDEO,
             getDisplayPortion(initialEvent),
             initialEvent,
             movingEvent,
@@ -512,56 +317,6 @@ abstract class BasePlayerGestureListener(
             distanceY
         )
 
-        return true
-    }
-
-    private fun onScrollInPopup(
-        initialEvent: MotionEvent,
-        movingEvent: MotionEvent,
-        distanceX: Float,
-        distanceY: Float
-    ): Boolean {
-
-        if (isResizing) {
-            return super.onScroll(initialEvent, movingEvent, distanceX, distanceY)
-        }
-
-        if (!isMovingInPopup) {
-            player.closeOverlayButton.animate(true, 200)
-        }
-
-        isMovingInPopup = true
-
-        val diffX: Float = (movingEvent.rawX - initialEvent.rawX)
-        var posX: Float = (initialPopupX + diffX)
-        val diffY: Float = (movingEvent.rawY - initialEvent.rawY)
-        var posY: Float = (initialPopupY + diffY)
-
-        if (posX > player.screenWidth - player.popupLayoutParams!!.width) {
-            posX = (player.screenWidth - player.popupLayoutParams!!.width)
-        } else if (posX < 0) {
-            posX = 0f
-        }
-
-        if (posY > player.screenHeight - player.popupLayoutParams!!.height) {
-            posY = (player.screenHeight - player.popupLayoutParams!!.height)
-        } else if (posY < 0) {
-            posY = 0f
-        }
-
-        player.popupLayoutParams!!.x = posX.toInt()
-        player.popupLayoutParams!!.y = posY.toInt()
-
-        onScroll(
-            PlayerService.PlayerType.POPUP,
-            getDisplayPortion(initialEvent),
-            initialEvent,
-            movingEvent,
-            distanceX,
-            distanceY
-        )
-
-        player.windowManager!!.updateViewLayout(player.rootView, player.popupLayoutParams)
         return true
     }
 
@@ -625,33 +380,10 @@ abstract class BasePlayerGestureListener(
     // ///////////////////////////////////////////////////////////////////
 
     private fun getDisplayPortion(e: MotionEvent): DisplayPortion {
-        return if (player.playerType == PlayerService.PlayerType.POPUP && player.popupLayoutParams != null) {
-            when {
-                e.x < player.popupLayoutParams!!.width / 3.0 -> DisplayPortion.LEFT
-                e.x > player.popupLayoutParams!!.width * 2.0 / 3.0 -> DisplayPortion.RIGHT
-                else -> DisplayPortion.MIDDLE
-            }
-        } else /* MainPlayer.PlayerType.VIDEO */ {
-            when {
-                e.x < player.rootView.width / 3.0 -> DisplayPortion.LEFT
-                e.x > player.rootView.width * 2.0 / 3.0 -> DisplayPortion.RIGHT
-                else -> DisplayPortion.MIDDLE
-            }
-        }
-    }
-
-    // Currently needed for scrolling since there is no action more the middle portion
-    private fun getDisplayHalfPortion(e: MotionEvent): DisplayPortion {
-        return if (player.playerType == PlayerService.PlayerType.POPUP) {
-            when {
-                e.x < player.popupLayoutParams!!.width / 2.0 -> DisplayPortion.LEFT_HALF
-                else -> DisplayPortion.RIGHT_HALF
-            }
-        } else /* MainPlayer.PlayerType.VIDEO */ {
-            when {
-                e.x < player.rootView.width / 2.0 -> DisplayPortion.LEFT_HALF
-                else -> DisplayPortion.RIGHT_HALF
-            }
+        return when {
+            e.x < player.rootView.width / 3.0 -> DisplayPortion.LEFT
+            e.x > player.rootView.width * 2.0 / 3.0 -> DisplayPortion.RIGHT
+            else -> DisplayPortion.MIDDLE
         }
     }
 

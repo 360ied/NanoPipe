@@ -3,7 +3,10 @@ package org.schabi.newpipe.player
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
+import android.util.DisplayMetrics
 import android.util.Log
+import android.view.WindowManager
+import androidx.core.content.ContextCompat
 import com.squareup.picasso.Picasso
 import com.squareup.picasso.Target
 import org.schabi.newpipe.R
@@ -119,9 +122,10 @@ class PlayerThumbnailController(private val player: Player) {
      * screen height (minus the video info height on TVs and tablets in landscape).
      */
     private fun calculateMaxEndScreenThumbnailHeight(): Float {
-        // ensure that screenHeight is initialized and thus not 0
-        player.updateScreenSize()
-        val screenHeight = player.screenHeight
+        val displayMetrics = DisplayMetrics()
+        ContextCompat.getSystemService(player.context, WindowManager::class.java)!!
+            .defaultDisplay.getMetrics(displayMetrics)
+        val screenHeight = displayMetrics.heightPixels.toFloat()
         val thumbnail = currentThumbnail!!
 
         return if (DeviceUtils.isTv(player.context) && !player.isFullscreen) {

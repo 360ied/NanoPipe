@@ -49,7 +49,6 @@ NewPipe nie używa żadnych bibliotek Google ani API YouTube. Strony są jedynie
 * Wyświetlanie generalnych informacji o filmach
 * Oglądanie filmów na YouTube
 * Słuchanie filmów na YouTube
-* Tryb okienkowy (Pływające okno)
 * Wybieranie odtwarzacza przez który możemy oglądać film
 * Pobieranie filmów
 * Pobieranie audio

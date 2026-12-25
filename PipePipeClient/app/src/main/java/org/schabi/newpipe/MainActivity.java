@@ -560,7 +560,7 @@ public class MainActivity extends AppCompatActivity {
         }
         StateSaver.clearStateFiles();
         if (getIntent() != null && getIntent().hasExtra(Constants.KEY_LINK_TYPE)) {
-            // When user watch a video inside popup and then tries to open the video in main player
+            // When user listens in the background and then tries to open the video in main player
             // while the app is closed he will see a blank fragment on place of the main screen.
             // Let's open it first
             if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
@@ -664,7 +664,7 @@ public class MainActivity extends AppCompatActivity {
                 .findFragmentById(R.id.fragment_player_holder);
         if (fragmentPlayer == null) {
             // We still don't have a fragment attached to the activity. It can happen when a user
-            // started popup or background players without opening a stream inside the fragment.
+            // started the background player without opening a stream inside the fragment.
             // Adding it in a collapsed state (only mini player will be visible).
             NavigationHelper.showMiniPlayer(getSupportFragmentManager());
         }
