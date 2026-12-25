@@ -433,9 +433,6 @@ public abstract class StreamingService {
 
     /**
      * Get an instance of the time ago parser using the patterns related to the passed localization.
-     * <br><br>
-     * Just like {@link #getLocalization()}, it will also try to fallback to a less specific
-     * localization if the exact one is not available/supported.
      *
      * @throws IllegalArgumentException if the localization is not supported (parsing patterns are
      *                                  not present).
@@ -445,17 +442,6 @@ public abstract class StreamingService {
 
         if (targetParser != null) {
             return targetParser;
-        }
-
-        if (!localization.getCountryCode().isEmpty()) {
-            final Localization lessSpecificLocalization
-                    = new Localization(localization.getLanguageCode());
-            final TimeAgoParser lessSpecificParser
-                    = TimeAgoPatternsManager.getTimeAgoParserFor(lessSpecificLocalization);
-
-            if (lessSpecificParser != null) {
-                return lessSpecificParser;
-            }
         }
 
         throw new IllegalArgumentException(
