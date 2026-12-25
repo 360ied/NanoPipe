@@ -22,10 +22,10 @@ class FeedLoadStatusStore {
         updates.filter { it !== outdated }
     }.onBackpressureBuffer()
 
-    fun begin(groupId: Long): Reporter = Reporter(nextId.getAndIncrement(), groupId)
+    fun begin(): Reporter = Reporter(nextId.getAndIncrement())
 
     /** Publishes the stages of one load; everything after its first outcome is ignored. */
-    inner class Reporter internal constructor(private val id: Long, private val groupId: Long) {
+    inner class Reporter internal constructor(private val id: Long) {
         private var finished = false
 
         fun fetchingChannels(done: Int, total: Int) =
@@ -43,7 +43,7 @@ class FeedLoadStatusStore {
         @Synchronized
         private fun progress(stage: FeedLoad.Stage) {
             if (!finished) {
-                updates.onNext(FeedLoad(id, groupId, stage))
+                updates.onNext(FeedLoad(id, stage))
             }
         }
 
@@ -51,7 +51,7 @@ class FeedLoadStatusStore {
         private fun finish(stage: FeedLoad.Stage) {
             if (!finished) {
                 finished = true
-                updates.onNext(FeedLoad(id, groupId, stage))
+                updates.onNext(FeedLoad(id, stage))
             }
         }
     }

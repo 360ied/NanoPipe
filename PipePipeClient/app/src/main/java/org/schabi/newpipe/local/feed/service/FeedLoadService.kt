@@ -38,7 +38,6 @@ import io.reactivex.rxjava3.functions.Function
 import org.schabi.newpipe.App
 import org.schabi.newpipe.MainActivity.DEBUG
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.CancellationException
@@ -54,8 +53,6 @@ class FeedLoadService : Service() {
          * How often the notification will be updated.
          */
         private const val NOTIFICATION_SAMPLING_PERIOD = 1500
-
-        const val EXTRA_GROUP_ID: String = "FeedLoadService.EXTRA_GROUP_ID"
     }
 
     private var loadingDisposable: Disposable? = null
@@ -82,18 +79,15 @@ class FeedLoadService : Service() {
         }
 
         if (intent == null || (loadingDisposable != null && loadingDisposable?.isDisposed == false)) {
-            // Single-flight drop is group-agnostic: a second tab's request is ignored
-            // while any load runs. Its fragment still arms its own 10 s timer, which
-            // trips into retry UI instead of hanging — acceptable degradation
-            // (retry re-fires once the flight clears), not a silent success.
+            // Only one load runs at a time, further requests are ignored. The screens
+            // follow the running load, no matter who requested it.
             return START_NOT_STICKY
         }
 
         setupNotification()
         setupBroadcastReceiver()
 
-        val groupId = intent.getLongExtra(EXTRA_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID)
-        loadingDisposable = feedLoadManager.startLoading(groupId)
+        loadingDisposable = feedLoadManager.startLoading()
             .observeOn(AndroidSchedulers.mainThread())
             .doOnSubscribe {
                 startForeground(NOTIFICATION_ID, notificationBuilder.build())

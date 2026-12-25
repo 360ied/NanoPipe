@@ -11,26 +11,25 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.stream.StreamWithState
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import java.time.OffsetDateTime
 
-/** The stored data of one feed group. */
+/** The stored data of the feed. */
 interface FeedRepository {
     /** The persisted choice whether the feed includes streams that were already watched. */
     var showPlayedItems: Boolean
 
     fun streams(includePlayed: Boolean): Single<List<StreamWithState>>
 
-    /** Emits whenever channels of the group have been updated, even if the values are the same. */
+    /** Emits whenever channels have been updated, even if the values are the same. */
     fun updateStatus(): Flowable<UpdateStatus>
 
     data class UpdateStatus(val notLoadedCount: Long = 0, val oldestUpdate: OffsetDateTime? = null)
 }
 
-class DatabaseFeedRepository(context: Context, private val groupId: Long) : FeedRepository {
+class DatabaseFeedRepository(context: Context) : FeedRepository {
     private val feedDatabaseManager = FeedDatabaseManager(context)
     private val subscriptionManager = SubscriptionManager(context)
     private val feedDao = NewPipeDatabase.getInstance(context).feedDAO()
@@ -43,22 +42,19 @@ class DatabaseFeedRepository(context: Context, private val groupId: Long) : Feed
         set(value) = preferences.edit { putBoolean(showPlayedItemsKey, value) }
 
     override fun streams(includePlayed: Boolean): Single<List<StreamWithState>> =
-        feedDatabaseManager.getStreams(groupId, includePlayed).defaultIfEmpty(emptyList())
+        feedDatabaseManager.getStreams(includePlayed).defaultIfEmpty(emptyList())
 
     override fun updateStatus(): Flowable<FeedRepository.UpdateStatus> = Flowable.combineLatest(
-        feedDatabaseManager.notLoadedCount(groupId).orFallback(0L),
-        feedDatabaseManager.oldestSubscriptionUpdate(groupId).orFallback(emptyList())
+        feedDatabaseManager.notLoadedCount().orFallback(0L),
+        feedDatabaseManager.oldestSubscriptionUpdate().orFallback(emptyList())
     ) { notLoadedCount, oldestUpdate ->
         FeedRepository.UpdateStatus(notLoadedCount, oldestUpdate.firstOrNull())
     }
 
     /** The channels counted by [FeedRepository.UpdateStatus.notLoadedCount]. */
-    fun notLoadedSubscriptions(): Single<List<SubscriptionEntity>> = Single.fromCallable {
-        when (groupId) {
-            FeedGroupEntity.GROUP_ALL_ID -> feedDao.getNotLoadedSubscriptions()
-            else -> feedDao.getNotLoadedSubscriptionsForGroup(groupId)
-        }
-    }.subscribeOn(Schedulers.io())
+    fun notLoadedSubscriptions(): Single<List<SubscriptionEntity>> =
+        Single.fromCallable { feedDao.getNotLoadedSubscriptions() }
+            .subscribeOn(Schedulers.io())
 
     fun subscription(id: Long): Maybe<SubscriptionEntity> =
         Maybe.fromCallable<SubscriptionEntity> { subscriptionDao.getSubscription(id) }
@@ -70,7 +66,7 @@ class DatabaseFeedRepository(context: Context, private val groupId: Long) : Feed
     /** These values are only informative: the feed has to keep working without them. */
     private fun <T : Any> Flowable<T>.orFallback(fallback: T): Flowable<T> =
         retry(2).onErrorResumeNext { error ->
-            Log.e(TAG, "Unable to observe the update status of group $groupId", error)
+            Log.e(TAG, "Unable to observe the update status", error)
             Flowable.just(fallback)
         }
 

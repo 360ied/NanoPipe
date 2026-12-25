@@ -111,19 +111,6 @@
                 android:orientation="horizontal"
                 tools:ignore="RtlHardcoded">
 
-            <ImageButton
-                    android:id="@+id/channel_add_to_group_button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Add to Group"
-                    android:layout_marginTop="4dp"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_add"
-                    android:visibility="gone"
-                    tools:ignore="RtlHardcoded"
-                    tools:visibility="visible" />
-
             <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/channel_subscribe_button"
                     android:layout_width="wrap_content"

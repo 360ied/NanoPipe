@@ -30,6 +30,7 @@ public final class Migrations {
     public static final int DB_VER_900 = 900;
     public static final int DB_VER_901 = 901;
     public static final int DB_VER_902 = 902;
+    public static final int DB_VER_903 = 903;
 
     private static final String TAG = Migrations.class.getName();
     public static final boolean DEBUG = MainActivity.DEBUG;
@@ -454,6 +455,14 @@ public final class Migrations {
         }
     };
 
+    public static final Migration MIGRATION_902_903 = new Migration(DB_VER_902, DB_VER_903) {
+        @Override
+        public void migrate(@NonNull final SupportSQLiteDatabase database) {
+            // Channel groups were removed. The join table refers to the groups, so it goes first.
+            database.execSQL("DROP TABLE IF EXISTS `feed_group_subscription_join`");
+            database.execSQL("DROP TABLE IF EXISTS `feed_group`");
+        }
+    };
 
     private Migrations() {
     }

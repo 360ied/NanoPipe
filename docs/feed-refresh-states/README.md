@@ -1,6 +1,6 @@
 # What's New: how the feed screen works
 
-The What's New screen shows the stored streams of a channel group and stays
+The What's New screen shows the stored streams of all subscribed channels and stays
 usable while they are being refreshed. This page describes the current code;
 [original-design.md](original-design.md) is the archived first design, which
 still documents the wanted behavior in detail.
@@ -21,7 +21,7 @@ FeedLoadService -> FeedLoadManager -> FeedLoadStatusStore --+
 |---|---|
 | `service/FeedLoadStatusStore.kt` | Publishes the stages of the running load. A new screen gets the status of a running load, never the outcome of a finished one. |
 | `FeedRefreshState.kt` | State machine of one screen's refresh: `Idle`, `Requested`, `Loading`, `Failed`, and how long each may last. |
-| `FeedRepository.kt` | Stored streams, update status and settings of one group. |
+| `FeedRepository.kt` | Stored streams, update status and settings of the feed. |
 | `FeedViewModel.kt` | Combines all of the above and the search into one `FeedUiState`. |
 | `FeedFragment.kt` | Draws the `FeedUiState` and passes on user actions. It makes no decisions about the refresh. |
 | `FeedHeader.kt`, `UnavailableChannelsPrompt.kt` | The header, and the dialogs offering to unsubscribe from channels that are gone. |
@@ -36,8 +36,8 @@ FeedLoadService -> FeedLoadManager -> FeedLoadStatusStore --+
   the streams queried after it, so an empty screen never flashes up.
 - **Keep the rows.** During a refresh the rows stay as they are until it is
   done, unless the user toggles watched streams.
-- **Scoping.** A load affects its own group and "All"; a load of "All" affects
-  every group. Checks for notifications are not published at all.
+- **Scoping.** Every load covers all subscribed channels. Checks for
+  notifications are not published at all.
 - **Timeouts.** A request fails if the service does not react within 10 s, a
   load if it makes no progress for 60 s. Late news revoke the failure.
 - **New streams** are those uploaded after the oldest channel update before the
@@ -46,11 +46,10 @@ FeedLoadService -> FeedLoadManager -> FeedLoadStatusStore --+
   That date is remembered per load, as a load may outlast a timeout and the
   next one may start before the content of the previous one is there.
 - **Notices** (retry snackbar, channel errors, "new items" button) are only
-  shown by the visible tab. Channel errors count as handled once the user
+  shown while the screen is resumed. Channel errors count as handled once the user
   went through them, not when they were first shown.
 - **Search** belongs to the screen and is saved with it. The action bar is
-  shared, so the fragment occupies it only while it is resumed. Switching
-  to another home tab ends the search, as in every other tab.
+  shared, so the fragment occupies it only while it is resumed.
 
 ## Tests
 
