@@ -52,6 +52,9 @@ object SleepTimerManager {
     private var host: Host? = null
     private var detachedAt = 0L
 
+    /** How long the current session outlives a closed player. */
+    private var keepMillis = HOST_SWITCH_MILLIS
+
     private val mutableStatus = MutableLiveData<SleepTimerStatus?>(null)
 
     /** The running timer, or null if there is none. */
@@ -135,24 +138,39 @@ object SleepTimerManager {
         handler.removeCallbacks(endSessionRunnable)
         // The handler does not run while the device sleeps, so it may be late
         if (host == null
-            && SystemClock.elapsedRealtime() - detachedAt > HOST_SWITCH_MILLIS
+            && SystemClock.elapsedRealtime() - detachedAt > keepMillis
         ) {
             endSession()
         }
+        keepMillis = HOST_SWITCH_MILLIS
         if (host !== newHost) {
             host = newHost
             newHost.onSleepTimerChanged()
         }
     }
 
-    /** Closing the player also ends the timer, unless another player takes over right away. */
+    /**
+     * The player is about to be closed only to show another video, which the user may take a while
+     * to start. Until then the timer is kept for as long as without playback in an open player.
+     */
+    @JvmStatic
+    fun keepForNextVideo() {
+        if (host != null) {
+            keepMillis = SleepTimer.STALE_AFTER_MILLIS
+        }
+    }
+
+    /**
+     * Closing the player also ends the timer, unless another player takes over right away or
+     * [keepForNextVideo] was called.
+     */
     fun detach(oldHost: Host) {
         if (host === oldHost) {
             // Otherwise the time until the next player takes over would count as playback
             updatePlayback(false)
             host = null
             detachedAt = SystemClock.elapsedRealtime()
-            handler.postDelayed(endSessionRunnable, HOST_SWITCH_MILLIS)
+            handler.postDelayed(endSessionRunnable, keepMillis)
         }
     }
 

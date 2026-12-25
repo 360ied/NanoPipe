@@ -1503,6 +1503,7 @@ public final class VideoDetailFragment
             playerService.stopForImmediateReusing();
             playerService.getView().setVisibility(View.GONE);
         } else {
+            SleepTimerManager.keepForNextVideo();
             playerHolder.stopService();
         }
     }

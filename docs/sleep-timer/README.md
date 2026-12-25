@@ -15,7 +15,8 @@ Paths are relative to `PipePipeClient/app/src/main/java/org/schabi/newpipe/`.
 - Videos only count when they are played to the end, not when they are skipped
   or could not be loaded.
 - Survives switching between the main, popup and background players. Closing the player ends it, and
-  so does an hour without playback.
+  so does an hour without playback. With autoplay off, opening another video closes the player too,
+  but keeps the timer for up to an hour.
 
 It is opened from the video detail page, the fullscreen controls, the play queue, and
 Settings > Player. A long press on the fullscreen button starts the timer with the last
