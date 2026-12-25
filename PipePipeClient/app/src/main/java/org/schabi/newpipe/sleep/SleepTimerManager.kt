@@ -42,10 +42,7 @@ object SleepTimerManager {
     private const val HOST_SWITCH_MILLIS = 10_000L
 
     private val handler = Handler(Looper.getMainLooper())
-    private val endSessionRunnable = Runnable {
-        dismissedTimer = null
-        cancel()
-    }
+    private val endSessionRunnable = Runnable { endSession() }
 
     var timer: SleepTimer? = null
         private set
@@ -53,6 +50,7 @@ object SleepTimerManager {
     /** The timer the user stopped, kept to notice when the session it belonged to is over. */
     private var dismissedTimer: SleepTimer? = null
     private var host: Host? = null
+    private var detachedAt = 0L
 
     private val mutableStatus = MutableLiveData<SleepTimerStatus?>(null)
 
@@ -133,6 +131,12 @@ object SleepTimerManager {
 
     fun attach(newHost: Host) {
         handler.removeCallbacks(endSessionRunnable)
+        // The handler does not run while the device sleeps, so it may be late
+        if (host == null
+            && SystemClock.elapsedRealtime() - detachedAt > HOST_SWITCH_MILLIS
+        ) {
+            endSession()
+        }
         if (host !== newHost) {
             host = newHost
             newHost.onSleepTimerChanged()
@@ -142,9 +146,17 @@ object SleepTimerManager {
     /** Closing the player also ends the timer, unless another player takes over right away. */
     fun detach(oldHost: Host) {
         if (host === oldHost) {
+            // Otherwise the time until the next player takes over would count as playback
+            updatePlayback(false)
             host = null
+            detachedAt = SystemClock.elapsedRealtime()
             handler.postDelayed(endSessionRunnable, HOST_SWITCH_MILLIS)
         }
+    }
+
+    private fun endSession() {
+        dismissedTimer = null
+        cancel()
     }
 
     fun refreshStatus() {
