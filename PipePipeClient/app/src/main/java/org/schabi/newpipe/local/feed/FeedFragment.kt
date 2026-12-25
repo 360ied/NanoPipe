@@ -377,8 +377,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
                 viewModel.toggleShowPlayedItems()
                 updateTogglePlayedItemsButton(item)
             }
-            R.id.menu_item_feed_channel_list ->
-                NavigationHelper.openSubscriptionFragment(fm)
             R.id.action_search_feed -> {
                 viewModel.onQueryChanged("")
                 searchField.open()

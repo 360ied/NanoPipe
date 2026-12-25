@@ -39,6 +39,7 @@ import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
+import org.schabi.newpipe.local.feed.FeedFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
@@ -168,6 +169,8 @@ public class MainFragment extends BaseFragment
             pagerAdapter = new HomeTabsPagerAdapter(getChildFragmentManager());
         }
         binding.pager.setAdapter(pagerAdapter);
+        // if there is a saved state, the tab shown last is restored after this
+        binding.pager.setCurrentItem(HomeTab.DEFAULT.ordinal(), false);
 
         for (final HomeTab homeTab : HomeTab.values()) {
             final TabLayout.Tab tab = binding.mainTabLayout.getTabAt(homeTab.ordinal());
@@ -270,7 +273,11 @@ public class MainFragment extends BaseFragment
 
     private enum HomeTab {
         SUBSCRIPTIONS(R.string.tab_subscriptions, R.drawable.ic_tv, SubscriptionFragment::new),
+        WHATS_NEW(R.string.fragment_feed_title, R.drawable.ic_rss_feed, FeedFragment::new),
         BOOKMARKS(R.string.tab_bookmarks, R.drawable.ic_bookmark, BookmarkFragment::new);
+
+        /** In the middle, so that every other tab is one swipe away. */
+        private static final HomeTab DEFAULT = WHATS_NEW;
 
         @StringRes
         private final int title;
