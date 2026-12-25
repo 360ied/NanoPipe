@@ -12,9 +12,7 @@ import androidx.annotation.Nullable;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.player.PlayerBinderInterface;
 import org.schabi.newpipe.player.PlayerError;
-import org.schabi.newpipe.player.PlayerIntentConstants;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerPlaybackParameters;
@@ -22,9 +20,7 @@ import org.schabi.newpipe.player.PlayerPlaybackState;
 import org.schabi.newpipe.player.RepeatMode;
 import org.schabi.newpipe.player.event.PlayerServiceEventListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
-import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
-import org.schabi.newpipe.util.DeviceUtils;
 
 public final class PlayerHolder {
 
@@ -46,7 +42,7 @@ public final class PlayerHolder {
 
     private final PlayerServiceConnection serviceConnection = new PlayerServiceConnection();
     private boolean bound;
-    @Nullable private PlayerServiceInterface playerService;
+    @Nullable private PlayerService playerService;
     @Nullable private Player player;
 
     /**
@@ -138,7 +134,7 @@ public final class PlayerHolder {
     public void stopService() {
         final Context context = getCommonContext();
         unbind(context);
-        context.stopService(new Intent(context, DeviceUtils.getPlayerServiceClass()));
+        context.stopService(new Intent(context, PlayerService.class));
     }
 
     class PlayerServiceConnection implements ServiceConnection {
@@ -164,7 +160,7 @@ public final class PlayerHolder {
             if (DEBUG) {
                 Log.d(TAG, "Player service is connected");
             }
-            final PlayerBinderInterface localBinder = (PlayerBinderInterface) service;
+            final PlayerService.LocalBinder localBinder = (PlayerService.LocalBinder) service;
 
             playerService = localBinder.getService();
             player = localBinder.getPlayer();
@@ -185,8 +181,7 @@ public final class PlayerHolder {
             Log.d(TAG, "bind() called");
         }
 
-        final Intent serviceIntent = new Intent(context, DeviceUtils.getPlayerServiceClass());
-        serviceIntent.setAction(PlayerIntentConstants.BIND_PLAYER_HOLDER_ACTION);
+        final Intent serviceIntent = new Intent(context, PlayerService.class);
         try {
             bound = context.bindService(serviceIntent, serviceConnection,
                     Context.BIND_AUTO_CREATE);

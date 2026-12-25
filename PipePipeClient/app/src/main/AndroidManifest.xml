@@ -26,9 +26,6 @@
         android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false"/>
 
-    <uses-sdk tools:overrideLibrary="androidx.car.app" />
-
-
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -39,9 +36,6 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="http" />
-        </intent>
-        <intent>
-            <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
         <intent>
             <action android:name="android.intent.action.SENDTO" />
@@ -73,12 +67,6 @@
             </intent-filter>
         </activity>
 
-        <receiver android:name="androidx.media.session.MediaButtonReceiver" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MEDIA_BUTTON" />
-            </intent-filter>
-        </receiver>
-
 
         <service
             android:name=".player.PlayerService"
@@ -90,15 +78,6 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
-
-        <service
-                android:name=".player.PlayerServiceForAuto"
-                android:exported="true"
-                android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="android.media.browse.MediaBrowserService"/>
-            </intent-filter>
-        </service>
 
         <receiver android:name=".util.MediaButtonReceiver"
                   android:exported="true">
@@ -409,10 +388,5 @@
         <meta-data android:name="com.samsung.android.keepalive.density" android:value="true"/>
         <!-- Version >= 3.0. DeX Dual Mode support -->
         <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="true"/>
-        <!-- Android Auto -->
-        <meta-data android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
-        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon"
-            android:resource="@mipmap/ic_launcher" />
     </application>
 </manifest>

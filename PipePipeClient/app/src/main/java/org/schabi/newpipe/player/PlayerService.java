@@ -24,7 +24,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Binder;
 import android.os.IBinder;
-import android.support.v4.media.session.MediaSessionCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -36,8 +35,6 @@ import androidx.core.content.ContextCompat;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.databinding.PlayerBinding;
-import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
-import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
 
@@ -49,7 +46,7 @@ import static org.schabi.newpipe.util.Localization.assureCorrectAppLanguage;
  *
  * @author mauriciocolli
  */
-public class PlayerService extends Service implements PlayerServiceInterface {
+public class PlayerService extends Service {
     private static final String TAG = "MainPlayer";
     private static final boolean DEBUG = Player.DEBUG;
 
@@ -88,11 +85,6 @@ public class PlayerService extends Service implements PlayerServiceInterface {
             = App.PACKAGE_NAME + ".player.MainPlayer.ACTION_CHANGE_PLAY_MODE";
     public static final String ACTION_RECREATE_NOTIFICATION
             = App.PACKAGE_NAME + ".player.MainPlayer.ACTION_RECREATE_NOTIFICATION";
-
-    @Override
-    public Service getInstance() {
-        return this;
-    }
 
     /*//////////////////////////////////////////////////////////////////////////
     // Service's LifeCycle
@@ -269,17 +261,7 @@ public class PlayerService extends Service implements PlayerServiceInterface {
         }
     }
 
-    @Override
-    public MediaSessionCompat getMediaSession() {
-        return null;
-    }
-
-    @Override
-    public MediaBrowserPlaybackPreparer getMediaBrowserPlaybackPreparer() {
-        return null;
-    }
-
-    public class LocalBinder extends Binder implements PlayerBinderInterface{
+    public class LocalBinder extends Binder {
 
         public PlayerService getService() {
             return PlayerService.this;

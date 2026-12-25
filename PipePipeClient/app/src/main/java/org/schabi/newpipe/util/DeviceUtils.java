@@ -1,8 +1,6 @@
 package org.schabi.newpipe.util;
 
-import android.app.Service;
 import android.app.UiModeManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -20,8 +18,6 @@ import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.player.PlayerService;
-import org.schabi.newpipe.player.PlayerServiceForAuto;
 
 public final class DeviceUtils {
 
@@ -194,27 +190,5 @@ public final class DeviceUtils {
                 context.getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE,
                 1F) != 0F;
-    }
-
-    public static boolean isUsingFromAndroidAuto() {
-        return CarConnectionStateReceiver.isCarConnected();
-    }
-
-    public static Class<? extends Service> getPlayerServiceClass() {
-        return isUsingFromAndroidAuto()? PlayerServiceForAuto.class: PlayerService.class;
-    }
-
-    public static void updateAndroidAutoComponentState(final Context context) {
-        final boolean defaultValue = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
-        final boolean isDisabled = PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(R.string.disable_android_auto_key), defaultValue);
-        final PackageManager pm = context.getPackageManager();
-        final ComponentName component = new ComponentName(context, PlayerServiceForAuto.class);
-        
-        final int newState = isDisabled 
-            ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED 
-            : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-            
-        pm.setComponentEnabledSetting(component, newState, PackageManager.DONT_KILL_APP);
     }
 }

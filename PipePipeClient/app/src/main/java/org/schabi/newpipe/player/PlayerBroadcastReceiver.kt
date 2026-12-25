@@ -105,7 +105,7 @@ class PlayerBroadcastReceiver(private val player: Player) {
                 player.onFragmentStopped()
             }
             Intent.ACTION_CONFIGURATION_CHANGED -> {
-                assureCorrectAppLanguage(player.service.instance)
+                assureCorrectAppLanguage(player.service)
                 if (Player.DEBUG) {
                     Log.d(Player.TAG, "onConfigurationChanged() called")
                 }
