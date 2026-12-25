@@ -104,6 +104,10 @@ class PlayerStartController(private val player: Player) {
             && newQueue.getItem()!!.url == playQueue.getItem()!!.url
             && newQueue.getRecoveryPosition(newQueue.getItem()!!) != PlayQueue.RECOVERY_UNSET
         ) {
+            // Before preparing, which makes a stopped player look like a playing one
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
+            }
             // Player can have state = IDLE when playback is stopped or failed
             // and we should retry in this case
             if (player.simpleExoPlayer.playbackState
@@ -124,6 +128,10 @@ class PlayerStartController(private val player: Player) {
             && !playQueue.isDisposed
         ) {
             // Do not re-init the same PlayQueue. Save time
+            // Before preparing, which makes a stopped player look like a playing one
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
+            }
             // Player can have state = IDLE when playback is stopped or failed
             // and we should retry in this case
             if (player.simpleExoPlayer.playbackState
@@ -223,5 +231,6 @@ class PlayerStartController(private val player: Player) {
         player.setPlaybackParameters(playbackSpeed, playbackPitch, playbackSkipSilence)
 
         player.notifyQueueUpdateToListeners()
+        player.sleepTimerController.onPlaybackInitialized(playOnReady)
     }
 }

@@ -812,6 +812,29 @@
 <string name="button_view_pictures">View Images (%d)</string>
 <string name="error_priority_notice">Priority: Issues on GitHub/CodeBerg &gt; Emails with clear title, polite content and bug report &gt; Bug report only emails. \nBug report only emails will not receive replies.</string>
 <string name="sleep_timer_length_title">Sleep Timer</string>
+<string name="sleep_timer_settings_summary">Pause playback after some time or a number of videos</string>
+<string name="sleep_timer_after">Pause playback after</string>
+<string name="sleep_timer_unit_minutes">minutes</string>
+<string name="sleep_timer_unit_videos">videos</string>
+<string name="sleep_timer_invalid_amount">Enter a number greater than zero</string>
+<string name="sleep_timer_no_player">Start playing something first</string>
+<string name="sleep_timer_started">Sleep timer started</string>
+<string name="sleep_timer_stopped">Sleep timer stopped</string>
+<string name="sleep_timer_start">Start timer</string>
+<string name="sleep_timer_stop">Stop timer</string>
+<string name="sleep_timer_extend_minutes">+%d min</string>
+<string name="sleep_timer_extend_videos" translatable="false">+%d</string>
+<string name="sleep_timer_counts_while_playing">Only counts down while something is playing</string>
+<string name="sleep_timer_ends_with_video">Playback pauses at the end of the last video</string>
+<string name="sleep_timer_shake_to_reset">Shake to start over during the last 10 seconds</string>
+<string name="sleep_timer_vibrate">Vibrate shortly before the end</string>
+<string name="sleep_timer_auto_enable">Start automatically when pressing play</string>
+<string name="sleep_timer_auto_enable_from">From %s</string>
+<string name="sleep_timer_auto_enable_to">Until %s</string>
+<plurals name="sleep_timer_exceeds_queue">
+<item quantity="one">Only %d video is left in the queue</item>
+<item quantity="other">Only %d videos are left in the queue</item>
+</plurals>
 <string name="error_match_notification_title">Found a match for the error you encountered</string>
 <string name="error_match_notification_text">Click to check</string>
 <string name="oldest_first">Oldest first</string>

@@ -153,6 +153,7 @@ public final class Player {
     @NonNull private final PlayerLayoutController layoutController;
     @NonNull private final PlayerUiModeController uiModeController;
     @NonNull private final PlayerMetadataController metadataController;
+    @NonNull private final PlayerSleepTimerController sleepTimerController;
 
     public final PlayerServiceInterface service; //TODO try to remove and replace everything with context
 
@@ -292,6 +293,7 @@ public final class Player {
         layoutController = new PlayerLayoutController(this);
         uiModeController = new PlayerUiModeController(this);
         metadataController = new PlayerMetadataController(this);
+        sleepTimerController = new PlayerSleepTimerController(this);
     }
 
     //endregion
@@ -447,6 +449,7 @@ public final class Player {
         // Close popup menus before destroying to prevent crash
         closeAllPopupMenus();
         
+        sleepTimerController.destroy();
         destroyPlayer();
         broadcastReceiverController.unregister();
         sponsorBlockController.destroy();
@@ -792,10 +795,12 @@ public final class Player {
     //region Playback states
     void onPlayWhenReadyChanged(final boolean playWhenReady, final int reason) {
         playbackStateController.onPlayWhenReadyChanged(playWhenReady, reason);
+        sleepTimerController.onPlayWhenReadyChanged(playWhenReady, reason);
     }
 
     void onPlaybackStateChanged(final int playbackState) {
         playbackStateController.onPlaybackStateChanged(playbackState);
+        sleepTimerController.onPlaybackStateChanged();
     }
 
     void onIsLoadingChanged(final boolean isLoading) {
@@ -946,6 +951,14 @@ public final class Player {
         }
         if (playQueue == null) {
             return;
+        }
+
+        // A transition between two periods of the same video does not finish it, but one from a
+        // period to itself means that the video is repeated
+        if (discontinuityReason == DISCONTINUITY_REASON_AUTO_TRANSITION
+                && (oldPosition.mediaItemIndex != newPosition.mediaItemIndex
+                || oldPosition.periodIndex == newPosition.periodIndex)) {
+            sleepTimerController.onVideoFinished(oldPosition.mediaItem);
         }
 
         // Refresh the playback if there is a transition to the next video
@@ -1629,6 +1642,11 @@ public final class Player {
     @NonNull
     PlayerClickController getClickController() {
         return clickController;
+    }
+
+    @NonNull
+    PlayerSleepTimerController getSleepTimerController() {
+        return sleepTimerController;
     }
 
     @NonNull

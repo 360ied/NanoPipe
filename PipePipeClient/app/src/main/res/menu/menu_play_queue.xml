@@ -19,6 +19,13 @@
         app:showAsAction="ifRoom" />
 
     <item
+        android:id="@+id/action_sleep_timer"
+        android:icon="@drawable/ic_timer_off"
+        android:title="@string/sleep_timer_length_title"
+        android:visible="true"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_mute"
         android:icon="@drawable/ic_volume_off"
         android:title="@string/mute"

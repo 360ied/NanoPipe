@@ -32,6 +32,7 @@ class PlayerTransportController(private val player: Player) {
         }
 
         audioReactor.requestAudioFocus()
+        player.sleepTimerController.onPlayRequested()
 
         if (player.isLiveIdle()) {
             // The live source was released while paused: rebuild it and jump to the live edge
@@ -45,6 +46,8 @@ class PlayerTransportController(private val player: Player) {
         if (player.currentState.isCompleted && item != null
             && playQueue.getRecoveryPosition(item) / 1000 >= item.duration - 5
         ) {
+            // The finished video must not resume at its end when it is selected again
+            playQueue.unsetRecovery(playQueue.index)
             if (playQueue.index == 0) {
                 seekToDefault()
             } else {

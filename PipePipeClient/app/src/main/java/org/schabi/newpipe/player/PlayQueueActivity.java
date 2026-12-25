@@ -34,6 +34,8 @@ import org.schabi.newpipe.player.playqueue.PlayQueueAdapter;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemBuilder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueueItemTouchCallback;
+import org.schabi.newpipe.sleep.SleepTimerDialog;
+import org.schabi.newpipe.sleep.SleepTimerManager;
 import org.schabi.newpipe.util.*;
 
 public final class PlayQueueActivity extends AppCompatActivity
@@ -83,6 +85,15 @@ public final class PlayQueueActivity extends AppCompatActivity
 
         serviceConnection = getServiceConnection();
         bind();
+
+        SleepTimerManager.getStatus().observe(this, status -> updateSleepTimerIcon());
+    }
+
+    private void updateSleepTimerIcon() {
+        if (menu != null) {
+            menu.findItem(R.id.action_sleep_timer).setIcon(SleepTimerManager.isActive()
+                    ? R.drawable.ic_timer : R.drawable.ic_timer_off);
+        }
     }
 
     @Override
@@ -91,6 +102,7 @@ public final class PlayQueueActivity extends AppCompatActivity
         getMenuInflater().inflate(R.menu.menu_play_queue, m);
         getMenuInflater().inflate(R.menu.menu_play_queue_bg, m);
         onMaybeMuteChanged();
+        updateSleepTimerIcon();
         // to avoid null reference
         if (player != null) {
             onPlaybackParameterChanged(player.getPlaybackParameters());
@@ -125,6 +137,9 @@ public final class PlayQueueActivity extends AppCompatActivity
             return true;
         } else if (item.getItemId() == R.id.action_playback_speed) {
             openPlaybackParameterDialog();
+            return true;
+        } else if (item.getItemId() == R.id.action_sleep_timer) {
+            SleepTimerDialog.show(getSupportFragmentManager());
             return true;
         } else if (item.getItemId() == R.id.action_mute) {
             player.onMuteUnmuteButtonClicked();
