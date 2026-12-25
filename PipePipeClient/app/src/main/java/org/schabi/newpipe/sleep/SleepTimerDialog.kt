@@ -48,6 +48,12 @@ class SleepTimerDialog : DialogFragment() {
             .create()
     }
 
+    override fun onStop() {
+        // Not while typing, which would also save half-typed numbers
+        saveEnteredAmount()
+        super.onStop()
+    }
+
     private fun setupAmount() {
         binding.mode.adapter = ArrayAdapter(
             requireContext(), android.R.layout.simple_spinner_item,
@@ -62,6 +68,7 @@ class SleepTimerDialog : DialogFragment() {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
                 val mode = SleepTimerMode.entries[pos]
                 if (mode != preferences.mode) {
+                    saveEnteredAmount()
                     preferences.mode = mode
                     binding.amount.setText(preferences.amount.toString())
                     updateModeViews()
@@ -74,7 +81,6 @@ class SleepTimerDialog : DialogFragment() {
         binding.amount.setText(preferences.amount.toString())
         binding.amount.doAfterTextChanged {
             binding.amount.error = null
-            getEnteredAmount()?.let { preferences.amount = it }
             updateHint()
         }
         binding.amount.setOnEditorActionListener { _, actionId, _ ->
@@ -147,6 +153,11 @@ class SleepTimerDialog : DialogFragment() {
             SleepTimerManager.start(requireContext())
             dismiss()
         }
+    }
+
+    /** Keeps the previous amount if the entered one is not valid. */
+    private fun saveEnteredAmount() {
+        getEnteredAmount()?.let { preferences.amount = it }
     }
 
     private fun getEnteredAmount(): Int? =
