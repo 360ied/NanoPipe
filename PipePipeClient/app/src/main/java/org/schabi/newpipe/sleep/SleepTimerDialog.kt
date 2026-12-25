@@ -39,7 +39,7 @@ class SleepTimerDialog : DialogFragment() {
         setupAmount()
         setupOptions()
         binding.startButton.setOnClickListener { onStartClicked() }
-        binding.stopButton.setOnClickListener { SleepTimerManager.cancel() }
+        binding.stopButton.setOnClickListener { SleepTimerManager.dismiss() }
         SleepTimerManager.status.observe(this, ::onStatusChanged)
 
         return AlertDialog.Builder(requireContext())

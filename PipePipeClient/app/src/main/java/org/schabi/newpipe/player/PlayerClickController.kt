@@ -254,8 +254,9 @@ class PlayerClickController(private val player: Player) :
 
     /** A shortcut for the dialog: starts the timer as it was last used, or stops it. */
     private fun onSleepTimerLongClicked() {
+        SleepTimerManager.cancelIfStale()
         val message = if (SleepTimerManager.isActive) {
-            SleepTimerManager.cancel()
+            SleepTimerManager.dismiss()
             R.string.sleep_timer_stopped
         } else {
             SleepTimerManager.start(player.context)

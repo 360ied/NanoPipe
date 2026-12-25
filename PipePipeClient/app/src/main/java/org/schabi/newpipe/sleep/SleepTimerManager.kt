@@ -42,10 +42,16 @@ object SleepTimerManager {
     private const val HOST_SWITCH_MILLIS = 10_000L
 
     private val handler = Handler(Looper.getMainLooper())
-    private val cancelRunnable = Runnable { cancel() }
+    private val endSessionRunnable = Runnable {
+        dismissedTimer = null
+        cancel()
+    }
 
     var timer: SleepTimer? = null
         private set
+
+    /** The timer the user stopped, kept to notice when the session it belonged to is over. */
+    private var dismissedTimer: SleepTimer? = null
     private var host: Host? = null
 
     private val mutableStatus = MutableLiveData<SleepTimerStatus?>(null)
@@ -59,6 +65,10 @@ object SleepTimerManager {
     val isActive: Boolean
         get() = timer != null
 
+    /** Whether the user stopped the timer in this session, so it must not start by itself. */
+    val isDismissed: Boolean
+        get() = dismissedTimer != null
+
     val hasPlayer: Boolean
         get() = host != null
 
@@ -69,6 +79,7 @@ object SleepTimerManager {
     fun start(context: Context) {
         val preferences = SleepTimerPreferences(context)
         val mode = preferences.mode
+        dismissedTimer = null
         timer = SleepTimer(
             mode,
             SleepTimerPreferences.toTimerAmount(mode, preferences.amount),
@@ -89,6 +100,12 @@ object SleepTimerManager {
         onTimerChanged()
     }
 
+    /** The user does not want the timer, as opposed to it being over. */
+    fun dismiss() {
+        dismissedTimer = timer ?: return
+        cancel()
+    }
+
     fun cancel() {
         if (timer != null) {
             timer = null
@@ -98,13 +115,24 @@ object SleepTimerManager {
 
     /** Forgets a timer that was left behind, e.g. when the queue ended before the timer did. */
     fun cancelIfStale() {
-        if (timer?.isStale(SystemClock.elapsedRealtime()) == true) {
+        val now = SystemClock.elapsedRealtime()
+        if (dismissedTimer?.isStale(now) == true) {
+            dismissedTimer = null
+        }
+        if (timer?.isStale(now) == true) {
             cancel()
         }
     }
 
+    /** See [SleepTimer.update]. */
+    fun updatePlayback(isPlaying: Boolean) {
+        val now = SystemClock.elapsedRealtime()
+        timer?.update(now, isPlaying)
+        dismissedTimer?.update(now, isPlaying)
+    }
+
     fun attach(newHost: Host) {
-        handler.removeCallbacks(cancelRunnable)
+        handler.removeCallbacks(endSessionRunnable)
         if (host !== newHost) {
             host = newHost
             newHost.onSleepTimerChanged()
@@ -115,7 +143,7 @@ object SleepTimerManager {
     fun detach(oldHost: Host) {
         if (host === oldHost) {
             host = null
-            handler.postDelayed(cancelRunnable, HOST_SWITCH_MILLIS)
+            handler.postDelayed(endSessionRunnable, HOST_SWITCH_MILLIS)
         }
     }
 

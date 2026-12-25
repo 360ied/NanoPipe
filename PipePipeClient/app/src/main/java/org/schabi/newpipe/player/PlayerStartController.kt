@@ -117,6 +117,9 @@ class PlayerStartController(private val player: Player) {
                     newQueue.getRecoveryPosition(newQueue.getItem()!!),
                 )
             }
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
+            }
             player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
         } else if (!player.exoPlayerIsNull()
             && samePlayQueue
@@ -130,6 +133,9 @@ class PlayerStartController(private val player: Player) {
                 == com.google.android.exoplayer2.Player.STATE_IDLE
             ) {
                 player.simpleExoPlayer.prepare()
+            }
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
             }
             player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
         } else if (intent.getBooleanExtra(PlayerIntentConstants.RESUME_PLAYBACK, false)

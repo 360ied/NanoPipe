@@ -5,7 +5,6 @@ import android.media.AudioAttributes
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -53,7 +52,7 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
         isAttached = true
         SleepTimerManager.attach(this)
         if (playWhenReady) {
-            onPlayRequested()
+            startAutomatically()
         }
         update()
     }
@@ -66,9 +65,8 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
             onPausedAtEndOfVideo()
             return
         }
-        // Dragging the seekbar pauses and resumes, which is not the user pressing play
-        if (playWhenReady && !player.currentState.isPausedSeek) {
-            onPlayRequested()
+        if (playWhenReady) {
+            SleepTimerManager.cancelIfStale()
         }
         update()
     }
@@ -115,13 +113,23 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
         update()
     }
 
-    /** The user wants to play something, so this may turn the timer on automatically. */
+    /**
+     * The user wants to play something, so this may turn the timer on automatically. Has to be
+     * called before playback starts, and not when it only resumes by itself, e.g. after a call.
+     */
     fun onPlayRequested() {
-        if (!isAttached) {
+        // Switching between player types also requests to play what is already playing
+        if (!isAttached || (player.playWhenReady && !player.currentState.isCompleted)) {
             return
         }
+        startAutomatically()
+    }
+
+    private fun startAutomatically() {
         SleepTimerManager.cancelIfStale()
-        if (!SleepTimerManager.isActive && preferences.shouldAutoEnableNow()) {
+        if (!SleepTimerManager.isActive && !SleepTimerManager.isDismissed
+            && preferences.shouldAutoEnableNow()
+        ) {
             SleepTimerManager.start(context)
             Toast.makeText(context, R.string.sleep_timer_started, Toast.LENGTH_SHORT).show()
         }
@@ -160,7 +168,7 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
 
         val isPlaying = isPlaybackRunning()
         val timer = SleepTimerManager.timer
-        timer?.update(SystemClock.elapsedRealtime(), isPlaying)
+        SleepTimerManager.updatePlayback(isPlaying)
 
         if (timer != null && timer.isExpired) {
             player.pause()
