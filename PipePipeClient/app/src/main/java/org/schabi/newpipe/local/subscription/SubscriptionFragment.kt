@@ -1,13 +1,13 @@
 package org.schabi.newpipe.local.subscription
 
-import android.content.*
+import android.content.Context
+import android.content.DialogInterface
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.*
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.GridLayoutManager
 import com.xwray.groupie.Group
 import com.xwray.groupie.GroupAdapter
@@ -30,8 +30,6 @@ import org.schabi.newpipe.local.subscription.dialog.FeedGroupDialog
 import org.schabi.newpipe.local.subscription.dialog.FeedGroupReorderDialog
 import org.schabi.newpipe.local.subscription.item.*
 import org.schabi.newpipe.local.subscription.item.HeaderWithMenuItem.Companion.PAYLOAD_UPDATE_VISIBILITY_MENU_ITEM
-import org.schabi.newpipe.local.subscription.services.SubscriptionsExportService.EXPORT_COMPLETE_ACTION
-import org.schabi.newpipe.local.subscription.services.SubscriptionsImportService.IMPORT_COMPLETE_ACTION
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.OnClickGesture
 import org.schabi.newpipe.util.ThemeHelper.getGridSpanCountChannels
@@ -45,15 +43,12 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     private lateinit var viewModel: SubscriptionViewModel
     private lateinit var subscriptionManager: SubscriptionManager
-    private lateinit var importExportHelper: SubscriptionsImportExportHelper
     private val disposables: CompositeDisposable = CompositeDisposable()
-
-    private var subscriptionBroadcastReceiver: BroadcastReceiver? = null
 
     private val groupAdapter = GroupAdapter<GroupieViewHolder<FeedItemCarouselBinding>>()
     private val feedGroupsSection = Section()
     private var feedGroupsCarousel: FeedGroupCarouselItem? = null
-    private lateinit var importExportItem: FeedImportExportItem
+    private lateinit var subscriptionsHeader: SubscriptionsHeaderItem
     private lateinit var feedGroupsSortMenuItem: HeaderWithMenuItem
     private val subscriptionsSection = Section()
 
@@ -61,8 +56,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     var itemsListState: Parcelable? = null
     @JvmField
     var feedGroupsListState: Parcelable? = null
-    @JvmField
-    var importExportItemExpandedState: Boolean? = null
 
     init {
         setHasOptionsMenu(true)
@@ -80,7 +73,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     override fun onAttach(context: Context) {
         super.onAttach(context)
         subscriptionManager = SubscriptionManager(requireContext())
-        importExportHelper = SubscriptionsImportExportHelper(this)
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -89,11 +81,9 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
     override fun onResume() {
         super.onResume()
-        setupBroadcastReceiver()
-
         // Sync the search view with the current filter state
         val currentQuery = viewModel.getCurrentSearchQuery() // Add this getter to your ViewModel
-        importExportItem.updateSearchQuery(currentQuery)
+        subscriptionsHeader.updateSearchQuery(currentQuery)
 
         // Make sure the filter is applied correctly
         viewModel.updateSearchQuery(currentQuery)
@@ -103,25 +93,18 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         super.onPause()
         itemsListState = binding.itemsList.layoutManager?.onSaveInstanceState()
         feedGroupsListState = feedGroupsCarousel?.onSaveInstanceState()
-        importExportItemExpandedState = importExportItem.isExpanded
-
-        if (subscriptionBroadcastReceiver != null && activity != null) {
-            LocalBroadcastManager.getInstance(activity).unregisterReceiver(subscriptionBroadcastReceiver!!)
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         itemsListState?.let { outState.putParcelable("itemsListState", it) }
         feedGroupsListState?.let { outState.putParcelable("feedGroupsListState", it) }
-        importExportItemExpandedState?.let { outState.putBoolean("importExportItemExpandedState", it) }
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
         itemsListState = savedInstanceState.getParcelable("itemsListState")
         feedGroupsListState = savedInstanceState.getParcelable("feedGroupsListState")
-        importExportItemExpandedState = if (savedInstanceState.containsKey("importExportItemExpandedState")) savedInstanceState.getBoolean("importExportItemExpandedState") else null
     }
 
     override fun onDestroy() {
@@ -138,33 +121,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
         activity.supportActionBar?.setDisplayShowTitleEnabled(true)
         activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
-    }
-
-    private fun setupBroadcastReceiver() {
-        if (activity == null) return
-
-        if (subscriptionBroadcastReceiver != null) {
-            LocalBroadcastManager.getInstance(activity).unregisterReceiver(subscriptionBroadcastReceiver!!)
-        }
-
-        val filters = IntentFilter()
-        filters.addAction(EXPORT_COMPLETE_ACTION)
-        filters.addAction(IMPORT_COMPLETE_ACTION)
-        subscriptionBroadcastReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                _binding?.itemsList?.post {
-                    importExportItem.isExpanded = false
-                    importExportItem.notifyChanged(FeedImportExportItem.REFRESH_EXPANDED_STATUS)
-                }
-            }
-        }
-
-        LocalBroadcastManager.getInstance(activity).registerReceiver(subscriptionBroadcastReceiver!!, filters)
-    }
-
-    private fun onImportFromServiceSelected(serviceId: Int) {
-        val fragmentManager = fm
-        NavigationHelper.openSubscriptionsImportFragment(fragmentManager, serviceId)
     }
 
     private fun openReorderDialog() {
@@ -217,15 +173,8 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
             groupAdapter.add(this)
         }
 
-        // Import/Export section
-        importExportItem = FeedImportExportItem(
-            { importExportHelper.importSubscriptions() },
-            { onImportFromServiceSelected(it) },
-            { importExportHelper.exportSubscriptions() },
-            importExportItemExpandedState ?: false,
-            { query -> viewModel.updateSearchQuery(query) }
-        )
-        groupAdapter.add(Section(importExportItem, listOf(subscriptionsSection)))
+        subscriptionsHeader = SubscriptionsHeaderItem { query -> viewModel.updateSearchQuery(query) }
+        groupAdapter.add(Section(subscriptionsHeader, listOf(subscriptionsSection)))
 
         // Subscriptions section
         subscriptionsSection.setPlaceholder(EmptyPlaceholderItem())
@@ -368,13 +317,6 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
 
                 // Don't update the section here, it will be updated by filteredSubscriptionsLiveData
                 subscriptionsSection.setHideWhenEmpty(false)
-
-                if (result.subscriptions.isEmpty() && importExportItemExpandedState == null) {
-                    binding.itemsList.post {
-                        importExportItem.isExpanded = true
-                        importExportItem.notifyChanged(FeedImportExportItem.REFRESH_EXPANDED_STATUS)
-                    }
-                }
 
                 if (itemsListState != null) {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)

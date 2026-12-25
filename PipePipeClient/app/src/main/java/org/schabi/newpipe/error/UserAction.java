@@ -9,7 +9,6 @@ public enum UserAction {
     SUBSCRIPTION_CHANGE("subscription change"),
     SUBSCRIPTION_UPDATE("subscription update"),
     SUBSCRIPTION_GET("get subscription"),
-    SUBSCRIPTION_IMPORT_EXPORT("subscription import or export"),
     LOAD_IMAGE("load image"),
     SOMETHING_ELSE("something else"),
     SEARCHED("searched"),

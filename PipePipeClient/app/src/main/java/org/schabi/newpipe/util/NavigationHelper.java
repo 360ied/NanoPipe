@@ -47,7 +47,6 @@ import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
 import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionListFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionsImportFragment;
 import org.schabi.newpipe.player.PlayerIntentConstants;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.PlayerService.PlayerType;
@@ -491,20 +490,6 @@ public final class NavigationHelper {
     public static void openStatisticFragment(final FragmentManager fragmentManager) {
         defaultTransaction(fragmentManager)
                 .replace(R.id.fragment_holder, new StatisticsPlaylistFragment())
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openSubscriptionsImportFragment(final FragmentManager fragmentManager,
-                                                       final int serviceId) {
-        openSubscriptionsImportFragment(fragmentManager, R.id.fragment_holder, serviceId);
-    }
-
-    public static void openSubscriptionsImportFragment(final FragmentManager fragmentManager,
-                                                       final int fragmentHolderId,
-                                                       final int serviceId) {
-        defaultTransaction(fragmentManager)
-                .replace(fragmentHolderId, SubscriptionsImportFragment.getInstance(serviceId))
                 .addToBackStack(null)
                 .commit();
     }

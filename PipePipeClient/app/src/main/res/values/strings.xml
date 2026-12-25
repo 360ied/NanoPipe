@@ -145,7 +145,6 @@
 <string name="play_all">Play All</string>
 <string name="always">Always</string>
 <string name="just_once">Just Once</string>
-<string name="file">File</string>
 <string name="notification_channel_name">NanoPipe notification</string>
 <string name="notification_channel_description">Notifications for NanoPipe\'s player</string>
 <string name="hash_channel_name">Video hash notification</string>
@@ -194,10 +193,7 @@
 <string name="audio_streams_empty">No audio streams found</string>
 <string name="missing_file">File moved or deleted</string>
 <string name="invalid_directory">No such folder</string>
-<string name="invalid_source">No such file/content source</string>
-<string name="invalid_file">The file doesn\'t exist or permission to read or write to it is lacking</string>
 <string name="file_name_empty_error">Filename cannot be empty</string>
-<string name="error_occurred_detail">An error occurred: %1$s</string>
 <string name="no_streams_available_download">No streams available to download</string>
 <!-- error activity -->
 <string name="error_report_notification_title_new">NanoPipe encountered an error, tap to report</string>
@@ -309,7 +305,6 @@
 <string name="title_most_played">Most Played</string>
 <!-- Content -->
 <string name="export_complete_toast">Exported</string>
-<string name="import_complete_toast">Imported</string>
 <string name="no_valid_zip_file">No valid ZIP file</string>
 <string name="could_not_import_all_files">Warning: Could not import all files.</string>
 <string name="override_current_data">This will override your current setup.</string>
@@ -405,15 +400,6 @@
 <string name="show_error_snackbar">Show an error snackbar</string>
 <string name="create_error_notification">Create an error notification</string>
 <!-- Subscriptions import/export -->
-<string name="import_title">Import</string>
-<string name="import_from">Import from</string>
-<string name="export_to">Export to</string>
-<string name="import_ongoing">Importing…</string>
-<string name="export_ongoing">Exporting…</string>
-<string name="import_file_title">Import file</string>
-<string name="previous_export">Previous export</string>
-<string name="subscriptions_import_unsuccessful">Could not import subscriptions</string>
-<string name="subscriptions_export_unsuccessful">Could not export subscriptions</string>
 <string name="import_youtube_instructions">Import YouTube subscriptions from Google takeout:
 \n
 \n1. Go to this URL: %1$s
@@ -952,23 +938,10 @@
 <string name="sabr_backoff_notification_content">YouTube forces us to wait %1$d seconds before continuing playback</string>
 <string name="remember_search_filters_title">Remember search filters</string>
 <string name="remember_search_filters_summary">Restore the selected service, content type, and sort filters when starting a new search</string>
-<string name="import_subscriptions_title">Import subscriptions</string>
-<string name="import_subscriptions_summary">Import subscriptions from a previous JSON export</string>
-<string name="export_subscriptions_title">Export subscriptions</string>
-<string name="export_subscriptions_summary">Export subscriptions to a JSON file</string>
-<string name="import_youtube_subscriptions_title">Import from YouTube</string>
-<string name="import_youtube_subscriptions_summary">Import subscriptions from Google Takeout</string>
 <string name="clear_subscriptions_title">Clear subscriptions</string>
 <string name="clear_subscriptions_summary">Remove all subscribed channels from NanoPipe</string>
 <string name="clear_subscriptions_confirmation">Clear all subscriptions? This cannot be undone.</string>
 <string name="subscriptions_cleared">Subscriptions cleared</string>
-<string name="fetch_subscription_details_title">Fetch channel details?</string>
-<string name="fetch_subscription_details_message">Fetching channel thumbnails and subscriber counts requires visiting each subscribed channel. The time required depends on the number of subscriptions and may be long for a large subscription list. If you skip this step, a channel\'s details will still be updated automatically when you open it manually.</string>
-<string name="fetch">Fetch</string>
-<string name="skip">Skip</string>
-<string name="subscription_details_update_ongoing">Fetching channel details…</string>
-<string name="subscription_details_update_complete">Channel details updated</string>
-<string name="subscription_details_update_failed">Could not update channel details</string>
 <string name="rotate_fullscreen_to_video_orientation_title">Rotate fullscreen to video orientation</string>
 <string name="rotate_fullscreen_to_video_orientation_summary">Rotate the screen to portrait or landscape based on the video while in fullscreen</string>
 <string name="rotation_controls_fullscreen_title">Automatically switch fullscreen on rotation</string>
