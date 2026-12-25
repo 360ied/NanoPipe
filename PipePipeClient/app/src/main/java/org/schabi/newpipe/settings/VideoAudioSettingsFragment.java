@@ -14,15 +14,12 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceManager;
 
-import com.google.android.material.snackbar.Snackbar;
-
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.sleep.SleepTimerDialog;
 import org.schabi.newpipe.util.CaptionLanguageFilter;
 import org.schabi.newpipe.util.CaptionLanguageFilter.LanguageEntry;
 import org.schabi.newpipe.util.CodecSupportDetector;
-import org.schabi.newpipe.util.PermissionHelper;
 
 import java.text.Collator;
 import java.util.Arrays;
@@ -65,20 +62,6 @@ public class VideoAudioSettingsFragment extends BasePreferenceFragment {
             if (s.equals(getString(R.string.caption_language_filter_key))) {
                 normalizePersistedCaptionLanguages();
                 updateCaptionLanguageFilterSummary();
-            }
-            if (s.equals(getString(R.string.minimize_on_exit_key))) {
-                final String newSetting = sharedPreferences.getString(s, null);
-                if (newSetting != null
-                        && newSetting.equals(getString(R.string.minimize_on_exit_popup_key))
-                        && !Settings.canDrawOverlays(getContext())) {
-
-                    Snackbar.make(getListView(), R.string.permission_display_over_apps,
-                                    Snackbar.LENGTH_INDEFINITE)
-                            .setAction(R.string.settings, view ->
-                                    PermissionHelper.checkSystemAlertWindowPermission(getContext()))
-                            .show();
-
-                }
             }
         };
 

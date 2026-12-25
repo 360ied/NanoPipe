@@ -1,6 +1,5 @@
 package org.schabi.newpipe.player.event;
 
-import static org.schabi.newpipe.ktx.AnimationType.ALPHA;
 import static org.schabi.newpipe.ktx.AnimationType.SCALE_AND_ALPHA;
 import static org.schabi.newpipe.ktx.ViewUtils.animate;
 import static org.schabi.newpipe.player.Player.DEFAULT_CONTROLS_DURATION;
@@ -88,7 +87,7 @@ public class PlayerGestureListener
     }
 
     @Override
-    public void onSingleTap(@NonNull final PlayerService.PlayerType playerType) {
+    public void onSingleTap() {
         if (DEBUG) {
             Log.d(TAG, "onSingleTap called with playerType = [" + player.getPlayerType() + "]");
         }
@@ -108,8 +107,7 @@ public class PlayerGestureListener
     }
 
     @Override
-    public void onScroll(@NonNull final PlayerService.PlayerType playerType,
-                         @NonNull final DisplayPortion portion,
+    public void onScroll(@NonNull final DisplayPortion portion,
                          @NonNull final MotionEvent initialEvent,
                          @NonNull final MotionEvent movingEvent,
                          final float distanceX, final float distanceY) {
@@ -117,115 +115,102 @@ public class PlayerGestureListener
             Log.d(TAG, "onScroll called with playerType = ["
                     + player.getPlayerType() + "], portion = [" + portion + "]");
         }
-        if (playerType == PlayerService.PlayerType.VIDEO) {
-            final boolean isFullscreenGestureEnabled =
-                    PlayerHelper.isFullscreenGestureEnabled(service);
-            final boolean isSwipeSeekGestureEnabled =
-                    PlayerHelper.isSwipeSeekGestureEnabled(service);
+        final boolean isFullscreenGestureEnabled =
+                PlayerHelper.isFullscreenGestureEnabled(service);
+        final boolean isSwipeSeekGestureEnabled =
+                PlayerHelper.isSwipeSeekGestureEnabled(service);
 
-            if (isSwipeSeekGestureEnabled && isSwipeSeeking) {
-                onScrollMainSeek(distanceX);
-                return;
-            }
+        if (isSwipeSeekGestureEnabled && isSwipeSeeking) {
+            onScrollMainSeek(distanceX);
+            return;
+        }
 
-            if (isChangingVolume) {
-                onScrollMainVolume(distanceX, distanceY);
-                return;
-            }
+        if (isChangingVolume) {
+            onScrollMainVolume(distanceX, distanceY);
+            return;
+        }
 
-            if (isChangingBrightness) {
-                onScrollMainBrightness(distanceX, distanceY);
-                return;
-            }
+        if (isChangingBrightness) {
+            onScrollMainBrightness(distanceX, distanceY);
+            return;
+        }
 
-            if (isChangingSpeed) {
-                onScrollMainSpeed(distanceY);
-                return;
-            }
+        if (isChangingSpeed) {
+            onScrollMainSpeed(distanceY);
+            return;
+        }
 
-            // Decide the fullscreen toggle from the total travel since the touch went down,
-            // not from the per-frame delta. Once the intent is latched it is sticky until the
-            // finger goes up, exactly like the brightness/volume gestures on the sides.
-            final float totalDx = movingEvent.getX() - initialEvent.getX();
-            final float totalDy = movingEvent.getY() - initialEvent.getY(); // > 0 = moved down
-            final boolean movedDown = totalDy >= FULLSCREEN_GESTURE_MIN_TRAVEL;
-            final boolean movedUp = totalDy <= -FULLSCREEN_GESTURE_MIN_TRAVEL;
+        // Decide the fullscreen toggle from the total travel since the touch went down,
+        // not from the per-frame delta. Once the intent is latched it is sticky until the
+        // finger goes up, exactly like the brightness/volume gestures on the sides.
+        final float totalDx = movingEvent.getX() - initialEvent.getX();
+        final float totalDy = movingEvent.getY() - initialEvent.getY(); // > 0 = moved down
+        final boolean movedDown = totalDy >= FULLSCREEN_GESTURE_MIN_TRAVEL;
+        final boolean movedUp = totalDy <= -FULLSCREEN_GESTURE_MIN_TRAVEL;
 
-            if (isFullscreenGestureEnabled) {
-                if (player.isFullscreen()) {
-                    // Exit fullscreen: a downward drag started in the middle third, judged the
-                    // same way as the side gestures (selection by start position, sticky once
-                    // engaged), so a little drift cannot be hijacked by the seek gesture.
-                    // When swipe-down-to-minimize owns fullscreen instead, this switch is off
-                    // and the drag is handed to the bottom sheet before it reaches here.
-                    if (movedDown && portion == DisplayPortion.MIDDLE) {
-                        isPendingScreenRotation = true;
-                        isFullscreenRotationGesture = true;
-                        return;
-                    }
-                } else {
-                    // Enter fullscreen: while not in fullscreen there is no other gesture on the
-                    // player, so any swipe that meaningfully travels upwards (even diagonal)
-                    // belongs to the fullscreen gesture.
-                    if (movedUp) {
-                        isPendingScreenRotation = true;
-                        isFullscreenRotationGesture = true;
-                        return;
-                    }
+        if (isFullscreenGestureEnabled) {
+            if (player.isFullscreen()) {
+                // Exit fullscreen: a downward drag started in the middle third, judged the
+                // same way as the side gestures (selection by start position, sticky once
+                // engaged), so a little drift cannot be hijacked by the seek gesture.
+                // When swipe-down-to-minimize owns fullscreen instead, this switch is off
+                // and the drag is handed to the bottom sheet before it reaches here.
+                if (movedDown && portion == DisplayPortion.MIDDLE) {
+                    isPendingScreenRotation = true;
+                    isFullscreenRotationGesture = true;
+                    return;
+                }
+            } else {
+                // Enter fullscreen: while not in fullscreen there is no other gesture on the
+                // player, so any swipe that meaningfully travels upwards (even diagonal)
+                // belongs to the fullscreen gesture.
+                if (movedUp) {
+                    isPendingScreenRotation = true;
+                    isFullscreenRotationGesture = true;
+                    return;
                 }
             }
+        }
 
-            if(!player.isFullscreen()) {
-                return;
-            }
+        if(!player.isFullscreen()) {
+            return;
+        }
 
-            final boolean isPlaybackSpeedGestureEnabled =
-                    PlayerHelper.isPlaybackSpeedGestureEnabled(service);
-            final boolean isHorizontal = Math.abs(distanceX) > Math.abs(distanceY);
-            if (!isHorizontal && isPlaybackSpeedGestureEnabled && player.isFullscreen()
-                    && portion == DisplayPortion.MIDDLE) {
-                onScrollMainSpeed(distanceY);
-                return;
-            }
+        final boolean isPlaybackSpeedGestureEnabled =
+                PlayerHelper.isPlaybackSpeedGestureEnabled(service);
+        final boolean isHorizontal = Math.abs(distanceX) > Math.abs(distanceY);
+        if (!isHorizontal && isPlaybackSpeedGestureEnabled && player.isFullscreen()
+                && portion == DisplayPortion.MIDDLE) {
+            onScrollMainSpeed(distanceY);
+            return;
+        }
 
-            // Only treat the swipe as a horizontal seek when it is clearly flatter than vertical;
-            // otherwise an only-slightly diagonal down-swipe in the middle third would lock the
-            // seek mode and the exit-fullscreen intent above could never be reached.
-            final boolean isSeekSwipe = isSwipeSeekGestureEnabled
-                    && Math.abs(totalDx) > Math.abs(totalDy) * FULLSCREEN_SEEK_FLATNESS;
-            if (isSeekSwipe) {
-                onScrollMainSeek(distanceX);
-                return;
-            }
+        // Only treat the swipe as a horizontal seek when it is clearly flatter than vertical;
+        // otherwise an only-slightly diagonal down-swipe in the middle third would lock the
+        // seek mode and the exit-fullscreen intent above could never be reached.
+        final boolean isSeekSwipe = isSwipeSeekGestureEnabled
+                && Math.abs(totalDx) > Math.abs(totalDy) * FULLSCREEN_SEEK_FLATNESS;
+        if (isSeekSwipe) {
+            onScrollMainSeek(distanceX);
+            return;
+        }
 
-            // -- Brightness and Volume control --
-            final boolean isBrightnessGestureEnabled =
-                    PlayerHelper.isBrightnessGestureEnabled(service);
-            final boolean isVolumeGestureEnabled = PlayerHelper.isVolumeGestureEnabled(service);
+        // -- Brightness and Volume control --
+        final boolean isBrightnessGestureEnabled =
+                PlayerHelper.isBrightnessGestureEnabled(service);
+        final boolean isVolumeGestureEnabled = PlayerHelper.isVolumeGestureEnabled(service);
 
-            if (isBrightnessGestureEnabled && isVolumeGestureEnabled) {
-                if (portion == DisplayPortion.LEFT) {
-                    onScrollMainBrightness(distanceX, distanceY);
-
-                } else if (portion == DisplayPortion.RIGHT) {
-                    onScrollMainVolume(distanceX, distanceY);
-                }
-            } else if (isBrightnessGestureEnabled) {
+        if (isBrightnessGestureEnabled && isVolumeGestureEnabled) {
+            if (portion == DisplayPortion.LEFT) {
                 onScrollMainBrightness(distanceX, distanceY);
-            } else if (isVolumeGestureEnabled) {
+
+            } else if (portion == DisplayPortion.RIGHT) {
                 onScrollMainVolume(distanceX, distanceY);
             }
-
-        } else /* MainPlayer.PlayerType.POPUP */ {
-
-            // -- Determine if the ClosingOverlayView (red X) has to be shown or hidden --
-            final View closingOverlayView = player.getClosingOverlayView();
-            final boolean showClosingOverlayView = player.isInsideClosingRadius(movingEvent);
-            // Check if an view is in expected state and if not animate it into the correct state
-            final int expectedVisibility = showClosingOverlayView ? View.VISIBLE : View.GONE;
-            if (closingOverlayView.getVisibility() != expectedVisibility) {
-                animate(closingOverlayView, showClosingOverlayView, 200);
-            }
+        } else if (isBrightnessGestureEnabled) {
+            onScrollMainBrightness(distanceX, distanceY);
+        } else if (isVolumeGestureEnabled) {
+            onScrollMainVolume(distanceX, distanceY);
         }
     }
 
@@ -381,8 +366,7 @@ public class PlayerGestureListener
     }
 
     @Override
-    public void onScrollEnd(@NonNull final PlayerService.PlayerType playerType,
-                            @NonNull final MotionEvent event) {
+    public void onScrollEnd(@NonNull final MotionEvent event) {
         if (DEBUG) {
             Log.d(TAG, "onScrollEnd called with playerType = ["
                     + player.getPlayerType() + "]");
@@ -392,67 +376,33 @@ public class PlayerGestureListener
             player.hideControls(DEFAULT_CONTROLS_DURATION, DEFAULT_CONTROLS_HIDE_TIME);
         }
 
-        if (playerType == PlayerService.PlayerType.VIDEO) {
-            // Handle pending screen rotation gesture
-            if (isPendingScreenRotation && isFullscreenRotationGesture) {
-                player.changeFullscreen(!player.isFullscreen());
-                isPendingScreenRotation = false;
-                isFullscreenRotationGesture = false;
-                return; // Exit early to avoid other cleanup actions
-            }
-
-            if (isSwipeSeeking) {
-                // apply the buffered target only when the gesture ends to keep playback smooth
-                player.seekTo(swipeSeekTargetPosition);
-                animate(gestureController.getSwipeSeekDisplay(), false, 200, SCALE_AND_ALPHA);
-                isSwipeSeeking = false;
-            }
-            if (isChangingSpeed) {
-                animate(gestureController.getSwipeSpeedDisplay(), false, 200, SCALE_AND_ALPHA, 200);
-                isChangingSpeed = false;
-            }
-            if (gestureController.getVolumeRelativeLayout().getVisibility() == View.VISIBLE) {
-                animate(gestureController.getVolumeRelativeLayout(), false, 200, SCALE_AND_ALPHA,
-                        200);
-                isChangingVolume = false;
-            }
-            if (gestureController.getBrightnessRelativeLayout().getVisibility() == View.VISIBLE) {
-                animate(gestureController.getBrightnessRelativeLayout(), false, 200, SCALE_AND_ALPHA,
-                        200);
-                isChangingBrightness = false;
-            }
-        } else /* Popup-Player */ {
-            if (player.isInsideClosingRadius(event)) {
-                player.closePopup();
-            } else if (!player.isPopupClosing()) {
-                animate(player.getCloseOverlayButton(), false, 200);
-                animate(player.getClosingOverlayView(), false, 200);
-            }
+        // Handle pending screen rotation gesture
+        if (isPendingScreenRotation && isFullscreenRotationGesture) {
+            player.changeFullscreen(!player.isFullscreen());
+            isPendingScreenRotation = false;
+            isFullscreenRotationGesture = false;
+            return; // Exit early to avoid other cleanup actions
         }
-    }
 
-    @Override
-    public void onPopupResizingStart() {
-        if (DEBUG) {
-            Log.d(TAG, "onPopupResizingStart called");
+        if (isSwipeSeeking) {
+            // apply the buffered target only when the gesture ends to keep playback smooth
+            player.seekTo(swipeSeekTargetPosition);
+            animate(gestureController.getSwipeSeekDisplay(), false, 200, SCALE_AND_ALPHA);
+            isSwipeSeeking = false;
         }
-        player.getLoadingPanel().setVisibility(View.GONE);
-
-        player.hideControls(0, 0);
-        animate(gestureController.getFastSeekOverlay(), false, 0);
-        animate(gestureController.getSwipeSeekDisplay(), false, 0, ALPHA, 0);
-        animate(gestureController.getSwipeSpeedDisplay(), false, 0, ALPHA, 0);
-        animate(gestureController.getVolumeRelativeLayout(), false, 0, ALPHA, 0);
-        animate(gestureController.getBrightnessRelativeLayout(), false, 0, ALPHA, 0);
-        isChangingVolume = false;
-        isChangingBrightness = false;
-        isChangingSpeed = false;
-    }
-
-    @Override
-    public void onPopupResizingEnd() {
-        if (DEBUG) {
-            Log.d(TAG, "onPopupResizingEnd called");
+        if (isChangingSpeed) {
+            animate(gestureController.getSwipeSpeedDisplay(), false, 200, SCALE_AND_ALPHA, 200);
+            isChangingSpeed = false;
+        }
+        if (gestureController.getVolumeRelativeLayout().getVisibility() == View.VISIBLE) {
+            animate(gestureController.getVolumeRelativeLayout(), false, 200, SCALE_AND_ALPHA,
+                    200);
+            isChangingVolume = false;
+        }
+        if (gestureController.getBrightnessRelativeLayout().getVisibility() == View.VISIBLE) {
+            animate(gestureController.getBrightnessRelativeLayout(), false, 200, SCALE_AND_ALPHA,
+                    200);
+            isChangingBrightness = false;
         }
     }
 }

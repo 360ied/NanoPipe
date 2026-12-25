@@ -133,7 +133,6 @@ public final class InfoItemDialog {
          *     | ENQUEUE                                    |
          *     | ENQUEUE_NEXT                               |
          *     | START_ON_BACKGROUND                        |
-         *     | START_ON_POPUP                             |
          *     + - - - - - - - - - - - - - - - - - - - - - -+
          *     | entries added manually with                |
          *     | addEntry() and addAllEntries()             |
@@ -174,7 +173,6 @@ public final class InfoItemDialog {
          *     | ENQUEUE                                    |
          *     | ENQUEUE_NEXT                               |
          *     | START_ON_BACKGROUND                        |
-         *     | START_ON_POPUP                             |
          *     + - - - - - - - - - - - - - - - - - - - - - -+
          *     | entries added manually with                |
          *     | addEntry() and addAllEntries()             |
@@ -285,16 +283,10 @@ public final class InfoItemDialog {
 
         /**
          * Adds the {@link StreamDialogDefaultEntry#START_HERE_ON_BACKGROUND}.
-         * If the {@link #infoItem} is not a pure audio (live) stream,
-         * {@link StreamDialogDefaultEntry#START_HERE_ON_POPUP} is added, too.
          * @return the current {@link Builder} instance
          */
         public Builder addStartHereEntries() {
             addEntry(StreamDialogDefaultEntry.START_HERE_ON_BACKGROUND);
-            if (infoItem.getStreamType() != StreamType.AUDIO_STREAM
-                    && infoItem.getStreamType() != StreamType.AUDIO_LIVE_STREAM) {
-                addEntry(StreamDialogDefaultEntry.START_HERE_ON_POPUP);
-            }
             return this;
         }
 

@@ -48,7 +48,6 @@ NewPipe herhangi bir Google çerçeve kütüphanesini, ya da YouTube API hizmetl
 * Videolar hakkında genel bilgileri görüntüleme
 * YouTube videoları izleme
 * YouTube videolarını dinleme
-* Pop-up modu (hareketli oynatıcı)
 * Video izlemek için akış oynatıcısını seçme
 * Video indirme
 * Sadece ses indirme

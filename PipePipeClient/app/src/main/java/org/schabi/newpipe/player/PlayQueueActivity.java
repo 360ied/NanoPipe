@@ -100,7 +100,6 @@ public final class PlayQueueActivity extends AppCompatActivity
     public boolean onCreateOptionsMenu(final Menu m) {
         this.menu = m;
         getMenuInflater().inflate(R.menu.menu_play_queue, m);
-        getMenuInflater().inflate(R.menu.menu_play_queue_bg, m);
         onMaybeMuteChanged();
         updateSleepTimerIcon();
         // to avoid null reference
@@ -114,12 +113,8 @@ public final class PlayQueueActivity extends AppCompatActivity
     @Override
     public boolean onPrepareOptionsMenu(final Menu m) {
         if (player != null) {
-            menu.findItem(R.id.action_switch_popup)
-                    .setVisible(player.audioPlayerSelected());
             menu.findItem(R.id.action_switch_main)
                     .setVisible(player.audioPlayerSelected());
-            menu.findItem(R.id.action_switch_background)
-                    .setVisible(false);
         }
         return super.onPrepareOptionsMenu(m);
     }
@@ -150,18 +145,6 @@ public final class PlayQueueActivity extends AppCompatActivity
         } else if (item.getItemId() == R.id.action_switch_main) {
             this.player.setRecovery();
             NavigationHelper.playOnMainPlayer(this, player.getPlayQueue(), true);
-            return true;
-        } else if (item.getItemId() == R.id.action_switch_popup) {
-            if (PermissionHelper.isPopupEnabled(this)) {
-                this.player.setRecovery();
-                NavigationHelper.playOnPopupPlayer(this, player.getPlayQueue(), true);
-            } else {
-                PermissionHelper.showPopupEnablementToast(this);
-            }
-            return true;
-        } else if (item.getItemId() == R.id.action_switch_background) {
-            this.player.setRecovery();
-            NavigationHelper.playOnBackgroundPlayer(this, player.getPlayQueue(), true);
             return true;
         }
         return super.onOptionsItemSelected(item);

@@ -7,7 +7,7 @@ import androidx.preference.PreferenceManager
 import org.schabi.newpipe.R
 
 /**
- * Control bar (background / play all / popup). Call [configure] with the page it is shown on
+ * Control bar (background / play all). Call [configure] with the page it is shown on
  * so that it can be hidden according to the appearance setting.
  */
 class PlaylistControlLayout @JvmOverloads constructor(

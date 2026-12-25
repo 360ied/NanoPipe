@@ -91,12 +91,6 @@ public enum StreamDialogDefaultEntry {
             NavigationHelper.playOnBackgroundPlayer(context, singlePlayQueue, true));
     }),
 
-    START_HERE_ON_POPUP(R.string.start_here_on_popup, (fragment, item) -> {
-        final Context context = fragment.requireContext();
-        fetchItemInfoIfSparse(context, item, singlePlayQueue ->
-            NavigationHelper.playOnPopupPlayer(context, singlePlayQueue, true));
-    }),
-
     SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail, (fragment, item) -> {
         throw new UnsupportedOperationException("This needs to be implemented manually "
                 + "by using InfoItemDialog.Builder.setAction()");

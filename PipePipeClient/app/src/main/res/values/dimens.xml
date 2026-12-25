@@ -51,14 +51,10 @@
 
     <!-- Players padding & sizes -->
     <dimen name="player_main_controls_padding">16dp</dimen>
-    <dimen name="player_popup_controls_padding">6dp</dimen>
     <dimen name="player_main_top_padding">4dp</dimen>
     <dimen name="player_main_buttons_padding">6dp</dimen>
-    <dimen name="player_popup_buttons_padding">1dp</dimen>
     <dimen name="player_main_buttons_min_width">40dp</dimen>
     <!-- Miscellaneous -->
-    <dimen name="popup_default_width">180dp</dimen>
-    <dimen name="popup_minimum_width">150dp</dimen>
     <dimen name="comment_item_avatar_right_margin">9dp</dimen>
 
     <dimen name="subscription_import_export_title_height">32dp</dimen>

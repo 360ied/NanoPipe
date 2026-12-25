@@ -52,8 +52,8 @@ public final class TextLinkifier {
      * @param htmlBlock      the htmlBlock to be linked
      * @param htmlCompatFlag the int flag to be set when {@link HtmlCompat#fromHtml(String, int)}
      *                       will be called
-     * @param relatedInfo    if given, handle timestamps to open the stream in the popup player at
-     *                       the specific time, and hashtags to search for the term in the correct
+     * @param relatedInfo    if given, handle timestamps to seek the current player to the
+     *                       specific time, and hashtags to search for the term in the correct
      *                       service
      * @param disposables    disposables created by the method are added here and their lifecycle
      *                       should be handled by the calling class
@@ -77,8 +77,8 @@ public final class TextLinkifier {
      *
      * @param textView       the TextView to set the plain text block linked
      * @param plainTextBlock the block of plain text to be linked
-     * @param relatedInfo    if given, handle timestamps to open the stream in the popup player at
-     *                       the specific time, and hashtags to search for the term in the correct
+     * @param relatedInfo    if given, handle timestamps to seek the current player to the
+     *                       specific time, and hashtags to search for the term in the correct
      *                       service
      * @param disposables    disposables created by the method are added here and their lifecycle
      *                       should be handled by the calling class
@@ -101,8 +101,8 @@ public final class TextLinkifier {
      *
      * @param textView      the TextView to set the plain text block linked
      * @param markdownBlock the block of markdown text to be linked
-     * @param relatedInfo   if given, handle timestamps to open the stream in the popup player at
-     *                      the specific time, and hashtags to search for the term in the correct
+     * @param relatedInfo   if given, handle timestamps to seek the current player to the
+     *                      specific time, and hashtags to search for the term in the correct
      * @param disposables   disposables created by the method are added here and their lifecycle
      *                      should be handled by the calling class
      */
@@ -157,16 +157,16 @@ public final class TextLinkifier {
     }
 
     /**
-     * Add click listeners which opens the popup player on timestamps in a plain text.
+     * Add click listeners which seek the current player on timestamps in a plain text.
      * <p>
      * This method finds all timestamps in the {@link SpannableStringBuilder} of the description
-     * using a regular expression, adds for each a {@link ClickableSpan} which opens the popup
-     * player at the time indicated in the timestamps.
+     * using a regular expression, adds for each a {@link ClickableSpan} which seeks the
+     * current player to the time indicated in the timestamps.
      *
      * @param context              the context to use
      * @param spannableDescription the SpannableStringBuilder with the text of the
      *                             content description
-     * @param relatedInfo          what to open in the popup player when timestamps are clicked
+     * @param relatedInfo          the stream the description belongs to
      * @param disposables          disposables created by the method are added here and their
      *                             lifecycle should be handled by the calling class
      */
@@ -211,8 +211,8 @@ public final class TextLinkifier {
      * Instead of using an {@link android.content.Intent#ACTION_VIEW} intent in the description of
      * a content, this method will parse the {@link CharSequence} and replace all current web links
      * with {@link ShareUtils#openUrlInBrowser(Context, String, boolean)}.
-     * This method will also add click listeners on timestamps in this description, which will play
-     * the content in the popup player at the time indicated in the timestamp, by using
+     * This method will also add click listeners on timestamps in this description, which will seek
+     * the current player to the time indicated in the timestamp, by using
      * {@link TextLinkifier#addClickListenersOnTimestamps(Context, SpannableStringBuilder, Info,
      * CompositeDisposable)} method and click listeners on hashtags, by using
      * {@link TextLinkifier#addClickListenersOnHashtags(Context, SpannableStringBuilder, Info)},
@@ -223,8 +223,8 @@ public final class TextLinkifier {
      *
      * @param textView    the TextView in which the converted CharSequence will be applied
      * @param chars       the CharSequence to be parsed
-     * @param relatedInfo if given, handle timestamps to open the stream in the popup player at
-     *                    the specific time, and hashtags to search for the term in the correct
+     * @param relatedInfo if given, handle timestamps to seek the current player to the
+     *                    specific time, and hashtags to search for the term in the correct
      *                    service
      * @param disposables disposables created by the method are added here and their lifecycle
      *                    should be handled by the calling class

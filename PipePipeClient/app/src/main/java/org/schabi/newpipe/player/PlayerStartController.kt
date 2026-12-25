@@ -92,7 +92,7 @@ class PlayerStartController(private val player: Player) {
          * TODO As seen in #7427 this does not work:
          * There are 3 situations when playback shouldn't be started from scratch (zero timestamp):
          * 1. User pressed on a timestamp link and the same video should be rewound to the timestamp
-         * 2. User changed a player from, for example. main to popup, or from audio to main, etc
+         * 2. User changed the player, for example from audio to main
          * 3. User chose to resume a video based on a saved timestamp from history of played videos
          * In those cases time will be saved because re-init of the play queue is a not an instant
          *  task and requires network calls
@@ -176,11 +176,6 @@ class PlayerStartController(private val player: Player) {
 
         if (player.audioPlayerSelected()) {
             player.service.removeViewFromParent()
-        } else if (player.popupPlayerSelected()) {
-            player.binding.root.visibility = View.VISIBLE
-            player.initPopup()
-            player.initPopupCloseOverlay()
-            player.binding.playPauseButton.requestFocus()
         } else {
             player.binding.root.visibility = View.VISIBLE
             player.initVideoPlayer()

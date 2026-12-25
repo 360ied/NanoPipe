@@ -23,7 +23,7 @@ data class SleepTimerStatus(val mode: SleepTimerMode, val remaining: Long) {
 /**
  * Holds the one [SleepTimer] of the app, and connects the UI to the player it is applied to.
  *
- * The timer does not live in the player because switching between the main, popup and background
+ * The timer does not live in the player because switching between the main and background
  * players can replace the player, which must not lose the timer.
  */
 @MainThread

@@ -2,20 +2,13 @@ package org.schabi.newpipe.util;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import org.schabi.newpipe.R;
 import org.schabi.newpipe.settings.NewPipeSettings;
 
 public final class PermissionHelper {
@@ -79,41 +72,5 @@ public final class PermissionHelper {
             return false;
         }
         return true;
-    }
-
-
-    /**
-     * In order to be able to draw over other apps,
-     * the permission android.permission.SYSTEM_ALERT_WINDOW have to be granted
-     * via a system activity asking the user if he agrees.
-     * <p>
-     * This method just return if the app has permission to draw over other apps,
-     * and if it doesn't, it will try to get the permission.
-     * </p>
-     *
-     * @param context {@link Context}
-     * @return {@link Settings#canDrawOverlays(Context)}
-     **/
-    public static boolean checkSystemAlertWindowPermission(final Context context) {
-        if (!Settings.canDrawOverlays(context)) {
-            final Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + context.getPackageName()));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                context.startActivity(i);
-            } catch (final ActivityNotFoundException ignored) {
-            }
-            return false;
-        } else {
-            return true;
-        }
-    }
-
-    public static boolean isPopupEnabled(final Context context) {
-        return checkSystemAlertWindowPermission(context);
-    }
-
-    public static void showPopupEnablementToast(final Context context) {
-        Toast.makeText(context, R.string.msg_popup_permission, Toast.LENGTH_LONG).show();
     }
 }

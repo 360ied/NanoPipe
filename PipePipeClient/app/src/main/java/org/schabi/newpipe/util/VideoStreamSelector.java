@@ -79,19 +79,6 @@ public final class VideoStreamSelector {
     }
 
     /**
-     * @see #getDefaultResolutionIndex(String, String, List)
-     * @param context           Android app context
-     * @param videoStreams      list of the video streams to check
-     * @return index of the video stream with the default index
-     */
-    public static int getPopupDefaultResolutionIndex(final Context context,
-                                                     final List<VideoStream> videoStreams) {
-        final String defaultResolution = computeDefaultResolution(context,
-                R.string.default_popup_resolution_key, R.string.default_popup_resolution_value);
-        return getDefaultResolutionWithDefaultFormat(context, defaultResolution, videoStreams);
-    }
-
-    /**
      * Finds the stream matching a quality selected on a previous video.
      *
      * <p>Stream list positions are not stable between videos. Match the selected resolution and

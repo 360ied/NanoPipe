@@ -49,7 +49,6 @@ O NewPipe não usa nenhuma biblioteca de framework do Google, nem a API do YouTu
 * Exibir informações gerais sobre vídeos
 * Assista aos vídeos do YouTube
 * Ouça vídeos do YouTube
-* Modo popup (player flutuante)
 * Selecione o player para assistir streaming 
 * Baixar vídeos
 * Baixar somente áudio

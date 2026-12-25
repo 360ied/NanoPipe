@@ -49,7 +49,6 @@ NewPipe nu foloseşte nici-o bibliotecă Google framework sau API-ul Youtube. We
 * Afişarea informaţiilor generale despre videoclipuri
 * Urmărirea videoclipurilor Youtube
 * Ascultarea videoclipurilor Youtube
-* Modul popup (player plutitor)
 * Selectarea playerului de streaming pentru vizionarea videoclipului
 * Descărcarea videoclipurilor
 * Doar descărcarea sunetului

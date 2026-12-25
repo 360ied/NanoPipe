@@ -12,16 +12,12 @@ import static org.schabi.newpipe.player.PlayerService.*;
 import static org.schabi.newpipe.player.helper.PlayerHelper.*;
 import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_BACKGROUND;
 import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_NONE;
-import static org.schabi.newpipe.player.helper.PlayerHelper.MinimizeMode.MINIMIZE_ON_EXIT_MODE_POPUP;
 
-import android.annotation.SuppressLint;
 import android.content.*;
 import android.graphics.Bitmap;
 import android.util.Log;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.*;
 
 import androidx.annotation.NonNull;
@@ -36,11 +32,9 @@ import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.text.CueGroup;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
-import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
 import com.google.android.exoplayer2.util.Util;
 import com.google.android.exoplayer2.video.VideoSize;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.MainActivity;
@@ -188,28 +182,10 @@ public final class Player {
     // fullscreen player
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Popup menus ("popup" means that they pop up, not that they belong to the popup player)
+    // Popup menus
     //////////////////////////////////////////////////////////////////////////*/
 
     private PlayerMenuController menuController;
-
-    /*//////////////////////////////////////////////////////////////////////////
-    // Popup player
-    //////////////////////////////////////////////////////////////////////////*/
-
-    @NonNull private final PopupWindowController popupWindowController;
-
-    /*//////////////////////////////////////////////////////////////////////////
-    // Popup player window manager
-    //////////////////////////////////////////////////////////////////////////*/
-
-    public static final int IDLE_WINDOW_FLAGS = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-            | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
-    public static final int ONGOING_PLAYBACK_WINDOW_FLAGS = IDLE_WINDOW_FLAGS
-            | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
-
-    // The popup window state (layout params, window manager, screen size and the
-    // drag-to-close overlay) lives in PopupWindowController.
 
     /*//////////////////////////////////////////////////////////////////////////
     // Gestures
@@ -274,13 +250,12 @@ public final class Player {
         renderFactory.setEnableDecoderFallback(true);
 
         sourceResolver = new SourceResolver(context, dataSource,
-                new PlayerQualityResolver(context, this::videoPlayerSelected));
+                new PlayerQualityResolver(context));
         playerErrorHandler = new PlayerErrorHandler(this);
         repeatShuffleController = new RepeatShuffleController(this);
         tracksController = new PlayerTracksController(this);
         liveQualityController = new LiveQualityController(this);
 
-        popupWindowController = new PopupWindowController(this);
         gestureController = new PlayerGestureController(this);
         controlsVisibilityController = new PlayerControlsVisibilityController(this);
         autoQueueController = new AutoQueueController(this);
@@ -581,29 +556,18 @@ public final class Player {
     void initVideoPlayer() {
         uiModeController.initVideoPlayer();
     }
-
-    @SuppressLint("RtlHardcoded")
-    void initPopup() {
-        popupWindowController.initPopup();
-    }
-
-    @SuppressLint("RtlHardcoded")
-    void initPopupCloseOverlay() {
-        popupWindowController.initPopupCloseOverlay();
-    }
     //endregion
 
 
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Elements visibility and size: popup and main players have different look
+    // Elements visibility and size
     //////////////////////////////////////////////////////////////////////////*/
-    //region Elements visibility and size: popup and main players have different look
+    //region Elements visibility and size
     // The decisions themselves live in PlayerLayoutController, these are only delegates.
 
     /**
-     * This method ensures that popup and main players have different look.
-     * We use one layout for both players and need to decide what to show and what to hide.
+     * Decides what to show and what to hide in the player layout.
      * Additional measuring should be done inside {@link #setupElementsSize}.
      */
     void setupElementsVisibility() {
@@ -611,8 +575,7 @@ public final class Player {
     }
 
     /**
-     * Changes padding, size of elements based on player selected right now.
-     * Popup player has small padding in comparison with the main player
+     * Changes padding, size of elements of the main player.
      */
     void setupElementsSize() {
         layoutController.setupElementsSize();
@@ -630,44 +593,6 @@ public final class Player {
     public void updateEndScreenThumbnail() {
         thumbnailController.updateEndScreenThumbnail();
     }
-    //endregion
-
-
-
-    /*//////////////////////////////////////////////////////////////////////////
-    // Popup player utils
-    //////////////////////////////////////////////////////////////////////////*/
-    //region Popup player utils
-
-    public void checkPopupPositionBounds() {
-        popupWindowController.checkPopupPositionBounds();
-    }
-
-    public void updateScreenSize() {
-        popupWindowController.updateScreenSize();
-    }
-
-    /**
-     * Changes the size of the popup based on the width.
-     * @param width the new width, height is calculated with
-     *              {@link PlayerHelper#getMinimumVideoHeight(float)}
-     */
-    public void changePopupSize(final int width) {
-        popupWindowController.changePopupSize(width);
-    }
-
-    void changePopupWindowFlags(final int flags) {
-        popupWindowController.changePopupWindowFlags(flags);
-    }
-
-    public void closePopup() {
-        popupWindowController.closePopup();
-    }
-
-    public void removePopupFromView() {
-        popupWindowController.removePopupFromView();
-    }
-
     //endregion
 
 
@@ -1307,26 +1232,10 @@ public final class Player {
         uiModeController.setFullscreen(false);
     }
 
-    void setResizeMode(@AspectRatioFrameLayout.ResizeMode final int resizeMode) {
-        menuController.setResizeMode(resizeMode);
-    }
-
     void onVideoSizeChanged(@NonNull final VideoSize videoSize) {
         uiModeController.onVideoSizeChanged(videoSize);
     }
 
-    //endregion
-
-
-
-    /*//////////////////////////////////////////////////////////////////////////
-    // Gestures
-    //////////////////////////////////////////////////////////////////////////*/
-    //region Gestures
-
-    public boolean isInsideClosingRadius(@NonNull final MotionEvent popupMotionEvent) {
-        return popupWindowController.isInsideClosingRadius(popupMotionEvent);
-    }
     //endregion
 
 
@@ -1367,10 +1276,6 @@ public final class Player {
                 case MINIMIZE_ON_EXIT_MODE_BACKGROUND:
                     useVideoSource(false);
                     break;
-                case MINIMIZE_ON_EXIT_MODE_POPUP:
-                    setRecovery();
-                    NavigationHelper.playOnPopupPlayer(context, playQueue, true);
-                    break;
                 case MINIMIZE_ON_EXIT_MODE_NONE: default:
                     pause();
                     break;
@@ -1398,7 +1303,7 @@ public final class Player {
 
     @Nullable
     public AppCompatActivity getParentActivity() {
-        // ! instanceof ViewGroup means that view was added via windowManager for Popup
+        // The view has no parent while it is not attached to the detail fragment
         if (binding == null || !(binding.getRoot().getParent() instanceof ViewGroup)) {
             return null;
         }
@@ -1492,10 +1397,6 @@ public final class Player {
         return playerType == PlayerType.VIDEO;
     }
 
-    public boolean popupPlayerSelected() {
-        return playerType == PlayerType.POPUP;
-    }
-
 
     @Nullable
     public PlayQueue getPlayQueue() {
@@ -1510,11 +1411,6 @@ public final class Player {
         return uiModeController.isFullscreen();
     }
 
-    public boolean isPopupClosing() {
-        return popupWindowController.isPopupClosing();
-    }
-
-
     public boolean isSomePopupMenuVisible() {
         return menuController.isSomePopupMenuVisible();
     }
@@ -1523,38 +1419,8 @@ public final class Player {
         return binding.playPauseButton;
     }
 
-    public View getClosingOverlayView() {
-        return binding.closingOverlay;
-    }
-
-    public FloatingActionButton getCloseOverlayButton() {
-        return popupWindowController.getCloseOverlayButton();
-    }
-
-    public View getLoadingPanel() {
-        return binding.loadingPanel;
-    }
-
     public TextView getCurrentDisplaySeek() {
         return binding.currentDisplaySeek;
-    }
-
-    @Nullable
-    public WindowManager.LayoutParams getPopupLayoutParams() {
-        return popupWindowController.getPopupLayoutParams();
-    }
-
-    @Nullable
-    public WindowManager getWindowManager() {
-        return popupWindowController.getWindowManager();
-    }
-
-    public float getScreenWidth() {
-        return popupWindowController.getScreenWidth();
-    }
-
-    public float getScreenHeight() {
-        return popupWindowController.getScreenHeight();
     }
 
     public View getRootView() {

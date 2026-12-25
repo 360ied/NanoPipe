@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.media.AudioManager
 import android.os.Build
 import android.util.Log
-import android.view.WindowManager
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment
 import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.util.Localization.assureCorrectAppLanguage
@@ -17,8 +16,8 @@ import org.schabi.newpipe.util.Localization.assureCorrectAppLanguage
  *
  * The [IntentFilter], the registered [BroadcastReceiver] and the handling of the player actions
  * sent by the notification and the video detail fragment all live here. [Player] only keeps a few
- * package-private primitives this controller cannot own (the seek, the screen size, the
- * fullscreen state), so the playback intents are handled exactly as before.
+ * package-private primitives this controller cannot own (the seek, the fullscreen
+ * state), so the playback intents are handled exactly as before.
  */
 class PlayerBroadcastReceiver(private val player: Player) {
 
@@ -56,8 +55,6 @@ class PlayerBroadcastReceiver(private val player: Player) {
         intentFilter.addAction(VideoDetailFragment.ACTION_VIDEO_FRAGMENT_STOPPED)
 
         intentFilter.addAction(Intent.ACTION_CONFIGURATION_CHANGED)
-        intentFilter.addAction(Intent.ACTION_SCREEN_ON)
-        intentFilter.addAction(Intent.ACTION_SCREEN_OFF)
         intentFilter.addAction(Intent.ACTION_HEADSET_PLUG)
 
         intentFilter.addAction(VideoDetailFragment.ACTION_VIDEO_ERROR)
@@ -109,14 +106,6 @@ class PlayerBroadcastReceiver(private val player: Player) {
                 if (Player.DEBUG) {
                     Log.d(Player.TAG, "onConfigurationChanged() called")
                 }
-                if (player.popupPlayerSelected()) {
-                    player.updateScreenSize()
-                    val params: WindowManager.LayoutParams? = player.popupLayoutParams
-                    if (params != null) {
-                        player.changePopupSize(params.width)
-                    }
-                    player.checkPopupPositionBounds()
-                }
                 val landscape = player.service.isLandscape
                 val inMultiWindow = player.parentActivity?.let(DeviceUtils::isInMultiWindow) == true
                 if (wasLandscape != landscape || inMultiWindow) {
@@ -136,20 +125,6 @@ class PlayerBroadcastReceiver(private val player: Player) {
                 // and thus enlarging the whole player.
                 // This causes the seekbar to be ouf the visible area.
                 player.updateEndScreenThumbnail()
-            }
-            Intent.ACTION_SCREEN_ON -> {
-                // Interrupt playback only when screen turns on
-                // and user is watching video in popup player.
-                // Same actions for video player will be handled in ACTION_VIDEO_FRAGMENT_RESUMED
-                if (player.popupPlayerSelected() && (player.isPlaying || player.isLoading)) {
-                    player.useVideoSource(true)
-                }
-            }
-            Intent.ACTION_SCREEN_OFF -> {
-                // Interrupt playback only when screen turns off with popup player working
-                if (player.popupPlayerSelected() && (player.isPlaying || player.isLoading)) {
-                    player.useVideoSource(false)
-                }
             }
             Intent.ACTION_HEADSET_PLUG -> {
                 // FIXME

@@ -48,7 +48,6 @@ NewPipe ma isticmalo nidaamka wada shaqaynta Google, ama API-ga YouTube. Kaliya 
 * Soo bandhiga faahfaahin guud oo muuqaalada ku saabsan
 * Ku daawo muuqaalada YouTube
 * Dhagayso muuqaalada YouTube
-* Qaab daaqad ah (muuqaal daare yar oo application-nada dul fuula)
 * Dooro muuqaal daareha aad rabto inaad wax ku daawato
 * Daji muuqaalada
 * Daji dhagaysiga kaliya (cod)

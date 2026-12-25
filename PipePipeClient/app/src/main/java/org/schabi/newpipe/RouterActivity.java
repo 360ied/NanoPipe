@@ -265,7 +265,6 @@ public class RouterActivity extends AppCompatActivity {
         final String showInfoKey = getString(R.string.show_info_key);
         final String videoPlayerKey = getString(R.string.video_player_key);
         final String backgroundPlayerKey = getString(R.string.background_player_key);
-        final String popupPlayerKey = getString(R.string.popup_player_key);
         final String downloadKey = getString(R.string.download_key);
         final String addToPlaylistKey = getString(R.string.add_to_playlist_key);
         final String alwaysAskKey = getString(R.string.always_ask_open_action_key);
@@ -294,8 +293,7 @@ public class RouterActivity extends AppCompatActivity {
         } else {
             final boolean isExtVideoEnabled = false;
             final boolean isExtAudioEnabled = false;
-            final boolean isVideoPlayerSelected = selectedChoiceKey.equals(videoPlayerKey)
-                    || selectedChoiceKey.equals(popupPlayerKey);
+            final boolean isVideoPlayerSelected = selectedChoiceKey.equals(videoPlayerKey);
             final boolean isAudioPlayerSelected = selectedChoiceKey.equals(backgroundPlayerKey);
 
             if (currentLinkType != LinkType.STREAM) {
@@ -444,9 +442,6 @@ public class RouterActivity extends AppCompatActivity {
         final AdapterChoiceItem showInfo = new AdapterChoiceItem(
                 getString(R.string.show_info_key), getString(R.string.show_info),
                 R.drawable.ic_info_outline);
-        final AdapterChoiceItem popupPlayer = new AdapterChoiceItem(
-                getString(R.string.popup_player_key), getString(R.string.popup_player),
-                R.drawable.ic_picture_in_picture);
         final AdapterChoiceItem backgroundPlayer = new AdapterChoiceItem(
                 getString(R.string.background_player_key), getString(R.string.background_player),
                 R.drawable.ic_headset);
@@ -482,9 +477,6 @@ public class RouterActivity extends AppCompatActivity {
                 }
             }
 
-            if (capabilities.contains(VIDEO)) {
-                returnList.add(popupPlayer);
-            }
             if (capabilities.contains(AUDIO)) {
                 returnList.add(backgroundPlayer);
             }
@@ -502,7 +494,6 @@ public class RouterActivity extends AppCompatActivity {
             returnList.add(showInfo);
             if (capabilities.contains(VIDEO) && !isExtVideoEnabled) {
                 returnList.add(videoPlayer);
-                returnList.add(popupPlayer);
             }
             if (capabilities.contains(AUDIO) && !isExtAudioEnabled) {
                 returnList.add(backgroundPlayer);
@@ -545,13 +536,6 @@ public class RouterActivity extends AppCompatActivity {
                     .putString(getString(
                             R.string.preferred_open_action_last_selected_key), selectedChoiceKey)
                     .apply();
-        }
-
-        if (selectedChoiceKey.equals(getString(R.string.popup_player_key))
-                && !PermissionHelper.isPopupEnabled(this)) {
-            PermissionHelper.showPopupEnablementToast(this);
-            finish();
-            return;
         }
 
         if (selectedChoiceKey.equals(getString(R.string.download_key))) {
@@ -772,7 +756,6 @@ public class RouterActivity extends AppCompatActivity {
             return info -> {
                 final String videoPlayerKey = getString(R.string.video_player_key);
                 final String backgroundPlayerKey = getString(R.string.background_player_key);
-                final String popupPlayerKey = getString(R.string.popup_player_key);
 
                 final SharedPreferences preferences = PreferenceManager
                         .getDefaultSharedPreferences(this);
@@ -801,8 +784,6 @@ public class RouterActivity extends AppCompatActivity {
                     NavigationHelper.playOnMainPlayer(this, playQueue, false);
                 } else if (choice.playerChoice.equals(backgroundPlayerKey)) {
                     NavigationHelper.playOnBackgroundPlayer(this, playQueue, true);
-                } else if (choice.playerChoice.equals(popupPlayerKey)) {
-                    NavigationHelper.playOnPopupPlayer(this, playQueue, true);
                 }
             };
         }

@@ -166,7 +166,7 @@ class PlayerErrorHandler(private val player: Player) {
                     } else {
                         // Only show the dialog when a hosting activity exists AND the failure is
                         // really about decoding capability. getParentActivity() is null in the
-                        // background/popup player, and AlertDialog.Builder(null) NPEs -> the app
+                        // background player, and AlertDialog.Builder(null) NPEs -> the app
                         // crashed on a decoder-init failure while backgrounded. The error
                         // notification below still surfaces it.
                         val parentActivity = player.getParentActivity()

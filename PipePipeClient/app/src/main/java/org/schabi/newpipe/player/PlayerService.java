@@ -28,10 +28,8 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -51,14 +49,12 @@ public class PlayerService extends Service {
     private static final boolean DEBUG = Player.DEBUG;
 
     private Player player;
-    private WindowManager windowManager;
 
     private final IBinder mBinder = new PlayerService.LocalBinder();
 
     public enum PlayerType {
         VIDEO,
-        AUDIO,
-        POPUP
+        AUDIO
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -96,7 +92,6 @@ public class PlayerService extends Service {
             Log.d(TAG, "onCreate() called");
         }
         assureCorrectAppLanguage(this);
-        windowManager = ContextCompat.getSystemService(this, WindowManager.class);
 
         ThemeHelper.setTheme(this);
         createView();
@@ -205,7 +200,6 @@ public class PlayerService extends Service {
             player.saveStreamProgressState();
             player.setRecovery();
             player.stopActivityBinding();
-            player.removePopupFromView();
             player.destroy();
 
             player = null;
@@ -249,15 +243,9 @@ public class PlayerService extends Service {
     }
 
     public void removeViewFromParent() {
-        if (getView() != null && getView().getParent() != null) {
-            if (player.getParentActivity() != null) {
-                // This means view was added to fragment
-                final ViewGroup parent = (ViewGroup) getView().getParent();
-                parent.removeView(getView());
-            } else {
-                // This means view was added by windowManager for popup player
-                windowManager.removeViewImmediate(getView());
-            }
+        final View view = getView();
+        if (view != null && view.getParent() instanceof ViewGroup) {
+            ((ViewGroup) view.getParent()).removeView(view);
         }
     }
 

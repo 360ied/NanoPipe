@@ -29,7 +29,7 @@ import org.schabi.newpipe.util.VideoStreamSelector
  * only exposes a few package-private accessors for the playback state and view primitives it
  * actually needs. It also owns whether a popup menu is currently visible, the display-mode
  * state (the forced and natural aspect ratios) and which quality the current item is played
- * at, so that the gesture listener, [Player] and [PopupWindowController] can query or apply
+ * at, so that the gesture listener and [Player] can query or apply
  * them without [Player] holding that state. This is a view/event helper: it does not hold
  * playback state itself.
  */
