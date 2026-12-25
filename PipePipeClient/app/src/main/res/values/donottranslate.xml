@@ -6,7 +6,6 @@
     <string name="notification_channel_id">PipePipe</string>
     <string name="hash_channel_id">PipePipeHash</string>
     <string name="error_report_channel_id">PipePipeErrorReport</string>
-    <string name="streams_notification_channel_id" translatable="false">PipePipeNewStreams</string>
     <string name="guru_meditation">Guru Meditation.</string>
     <string name="empty_view_no_videos">@string/no_videos</string>
     <string name="empty_view_no_comments">@string/no_comments</string>

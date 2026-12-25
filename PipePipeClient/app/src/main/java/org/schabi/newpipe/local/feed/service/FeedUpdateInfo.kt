@@ -1,6 +1,5 @@
 package org.schabi.newpipe.local.feed.service
 
-import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.extractor.Info
 import org.schabi.newpipe.extractor.channel.ChannelInfo
@@ -15,8 +14,6 @@ import org.schabi.newpipe.util.image.ImageStrategy
  */
 data class FeedUpdateInfo(
     val uid: Long,
-    @NotificationMode
-    val notificationMode: Int,
     val name: String,
     val avatarUrl: String?,
     val url: String,
@@ -34,7 +31,6 @@ data class FeedUpdateInfo(
         errors: List<Throwable>,
     ) : this(
         uid = subscription.uid,
-        notificationMode = subscription.notificationMode,
         name = info.name,
         avatarUrl = (info as? ChannelInfo)?.avatars?.let {
             // if the newly fetched info is not from fast feed, then it contains updated avatars
@@ -48,28 +44,4 @@ data class FeedUpdateInfo(
         streams = streams,
         errors = errors,
     )
-    
-
-    /**
-     * Integer id, can be used as notification id, etc.
-     */
-    val pseudoId: Int
-        get() = url.hashCode()
-
-    lateinit var newStreams: List<StreamInfoItem>
-
-    /**
-     * `newStreams` is not set for channels which were unsubscribed while the feed was updating.
-     */
-    val hasNewStreams: Boolean
-        get() = this::newStreams.isInitialized && newStreams.isNotEmpty()
-
-    /**
-     * A copy that only keeps what is needed to show the new streams notification.
-     */
-    fun forNotification(): FeedUpdateInfo {
-        val result = copy(description = null, streams = emptyList(), errors = emptyList())
-        result.newStreams = newStreams
-        return result
-    }
 }

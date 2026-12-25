@@ -146,8 +146,6 @@
 <string name="notification_channel_description">Notifications for NanoPipe\'s player</string>
 <string name="hash_channel_name">Video hash notification</string>
 <string name="hash_channel_description">Notifications for video hashing progress</string>
-<string name="streams_notification_channel_name">New streams</string>
-<string name="streams_notification_channel_description">Notifications about new streams for subscriptions</string>
 <string name="error_report_channel_name">Error report notification</string>
 <string name="error_report_channel_description">Notifications to report errors</string>
 <string name="unknown_content">[Unknown]</string>
@@ -252,10 +250,6 @@
 </plurals>
 <string name="no_comments">No comments</string>
 <string name="comments_are_disabled">Comments are disabled</string>
-<plurals name="new_streams">
-<item quantity="one">%s new stream</item>
-<item quantity="other">%s new streams</item>
-</plurals>
 <!-- Missions -->
 <string name="start">Start</string>
 <string name="pause">Pause</string>
@@ -392,7 +386,6 @@
 <string name="youtube_visitor_data_summary">Send a visitor data cookie on all YouTube Desktop requests. Can be used for reproducing A/B tests</string>
 <string name="show_crash_the_player_title">Show \"Crash the player\"</string>
 <string name="show_crash_the_player_summary">Shows a crash option when using the player</string>
-<string name="check_new_streams">Run check for new streams</string>
 <string name="crash_the_app">Crash the app</string>
 <string name="show_error_snackbar">Show an error snackbar</string>
 <string name="create_error_notification">Create an error notification</string>
@@ -432,11 +425,6 @@
 <item>144p</item>
 </string-array>
 <!-- Notifications settings -->
-<string name="enable_streams_notifications_title">New streams notifications</string>
-<string name="enable_streams_notifications_summary">Notify about new streams from subscriptions</string>
-<string name="streams_notifications_interval_title">Checking frequency</string>
-<string name="streams_notifications_network_title">Required network connection</string>
-<string name="any_network">Any network</string>
 <!-- Updates Settings -->
 <!-- Minimize to exit action -->
 <string name="minimize_on_exit_title">Minimize on app switch</string>
@@ -693,11 +681,6 @@
 <string name="off">Off</string>
 <!-- Progressive Load Interval -->
 <string name="progressive_load_interval_exoplayer_default">ExoPlayer default</string>
-<!-- New streams notifications -->
-<string name="notifications_disabled">Notifications are disabled</string>
-<string name="get_notified">Get notified</string>
-<string name="you_successfully_subscribed">You now subscribed to this channel</string>
-<string name="toggle_all">Toggle all</string>
 <string name="remove_duplicates">Remove duplicates</string>
 <string name="remove_duplicates_popup_title">Remove duplicate streams?</string>
 <string name="remove_duplicates_popup_warning">Duplicate streams in the playlist will be removed.\n\nAre you sure? This cannot be undone!</string>

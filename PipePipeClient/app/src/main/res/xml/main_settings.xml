@@ -41,8 +41,8 @@
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.NotificationsSettingsFragment"
-        android:icon="@drawable/ic_notifications"
+        android:fragment="org.schabi.newpipe.settings.FeedSettingsFragment"
+        android:icon="@drawable/ic_rss_feed"
         android:title="@string/settings_category_feed_title"
         app:iconSpaceReserved="false" />
 

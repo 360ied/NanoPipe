@@ -23,7 +23,7 @@ final class SettingsResourceRegistry {
         PREFERENCES.put(DebugSettingsFragment.class, R.xml.debug_settings);
         PREFERENCES.put(DownloadSettingsFragment.class, R.xml.download_settings);
         PREFERENCES.put(HistorySettingsFragment.class, R.xml.history_settings);
-        PREFERENCES.put(NotificationsSettingsFragment.class, R.xml.notifications_settings);
+        PREFERENCES.put(FeedSettingsFragment.class, R.xml.feed_settings);
         PREFERENCES.put(PlayerNotificationSettingsFragment.class, R.xml.player_notification_settings);
         PREFERENCES.put(VideoAudioSettingsFragment.class, R.xml.video_audio_settings);
         PREFERENCES.put(GestureSettingsFragment.class, R.xml.gesture_settings);

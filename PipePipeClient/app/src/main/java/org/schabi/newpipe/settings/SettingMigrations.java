@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
 
+import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.R;
@@ -146,6 +147,20 @@ public final class SettingMigrations {
         }
     };
 
+    public static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        protected void migrate(final Context context) {
+            // Notifications about new streams were removed.
+            sp.edit()
+                    .remove("enable_streams_notifications")
+                    .remove("streams_notifications_interval")
+                    .remove("streams_notifications_network")
+                    .apply();
+            NotificationManagerCompat.from(context)
+                    .deleteNotificationChannel("PipePipeNewStreams");
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -160,12 +175,13 @@ public final class SettingMigrations {
             MIGRATION_4_5,
             MIGRATION_5_6,
             MIGRATION_6_7,
+            MIGRATION_7_8,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
 
 
     public static void initMigrations(final Context context, final boolean isFirstRun) {
