@@ -106,22 +106,6 @@
                 android:value="user_initiated_subscription_feed_refresh" />
         </service>
 
-        <activity
-                android:name=".PanicResponderActivity"
-                android:launchMode="singleInstance"
-                android:noHistory="true"
-                android:theme="@android:style/Theme.NoDisplay" android:exported="true">
-            <intent-filter>
-                <action android:name="info.guardianproject.panic.action.TRIGGER" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ExitActivity"
-            android:label="@string/general_error"
-            android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name=".error.ErrorActivity" />
 
         <!-- giga get related -->
