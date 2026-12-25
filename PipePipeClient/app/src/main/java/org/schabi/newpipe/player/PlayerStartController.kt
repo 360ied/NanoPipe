@@ -104,6 +104,10 @@ class PlayerStartController(private val player: Player) {
             && newQueue.getItem()!!.url == playQueue.getItem()!!.url
             && newQueue.getRecoveryPosition(newQueue.getItem()!!) != PlayQueue.RECOVERY_UNSET
         ) {
+            // Before preparing, which makes a stopped player look like a playing one
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
+            }
             // Player can have state = IDLE when playback is stopped or failed
             // and we should retry in this case
             if (player.simpleExoPlayer.playbackState
@@ -117,9 +121,6 @@ class PlayerStartController(private val player: Player) {
                     newQueue.getRecoveryPosition(newQueue.getItem()!!),
                 )
             }
-            if (playWhenReady) {
-                player.sleepTimerController.onPlayRequested()
-            }
             player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
         } else if (!player.exoPlayerIsNull()
             && samePlayQueue
@@ -127,15 +128,16 @@ class PlayerStartController(private val player: Player) {
             && !playQueue.isDisposed
         ) {
             // Do not re-init the same PlayQueue. Save time
+            // Before preparing, which makes a stopped player look like a playing one
+            if (playWhenReady) {
+                player.sleepTimerController.onPlayRequested()
+            }
             // Player can have state = IDLE when playback is stopped or failed
             // and we should retry in this case
             if (player.simpleExoPlayer.playbackState
                 == com.google.android.exoplayer2.Player.STATE_IDLE
             ) {
                 player.simpleExoPlayer.prepare()
-            }
-            if (playWhenReady) {
-                player.sleepTimerController.onPlayRequested()
             }
             player.simpleExoPlayer.setPlayWhenReady(playWhenReady)
         } else if (intent.getBooleanExtra(PlayerIntentConstants.RESUME_PLAYBACK, false)

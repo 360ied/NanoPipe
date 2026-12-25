@@ -118,8 +118,13 @@ class PlayerSleepTimerController(private val player: Player) : SleepTimerManager
      * called before playback starts, and not when it only resumes by itself, e.g. after a call.
      */
     fun onPlayRequested() {
-        // Switching between player types also requests to play what is already playing
-        if (!isAttached || (player.playWhenReady && !player.currentState.isCompleted)) {
+        if (!isAttached) {
+            return
+        }
+        // Switching between player types also requests to play what is already playing or loading.
+        // playWhenReady alone does not tell, as it stays true when playback fails or is stopped.
+        val isLoading = player.playWhenReady && player.currentState.isBlocked
+        if (isLoading || isPlaybackRunning()) {
             return
         }
         startAutomatically()
