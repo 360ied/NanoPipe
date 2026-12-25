@@ -13,7 +13,6 @@ import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.event.DisplayPortion
 import org.schabi.newpipe.player.event.PlayerGestureListener
 import org.schabi.newpipe.player.helper.PlayerHelper
-import org.schabi.newpipe.util.DeviceUtils
 import org.schabi.newpipe.views.player.PlayerFastSeekOverlay
 import org.schabi.newpipe.views.player.PlayerFastSeekOverlay.PerformListener.FastSeekDirection
 import java.util.Locale
@@ -22,7 +21,7 @@ import java.util.Locale
  * Owns the touch/keyboard interaction of a [Player].
  *
  * The gesture detector, the gesture listener, the drag-to-seek/volume/brightness/speed overlays,
- * the pinch-to-zoom indicator and the DPAD key handling live here. [Player] keeps only thin
+ * the pinch-to-zoom indicator and the key handling live here. [Player] keeps only thin
  * delegates for the calls that other components still route through it.
  */
 class PlayerGestureController(private val player: Player) {
@@ -164,55 +163,17 @@ class PlayerGestureController(private val player: Player) {
     }
 
     /**
-     * Handles [Player.onKeyDown] from the parent activity (remote/DPAD keys).
+     * Handles [Player.onKeyDown] from the parent activity (hardware keyboards).
      */
     fun onKeyDown(keyCode: Int): Boolean {
-        val binding = player.binding
-        when (keyCode) {
-            KeyEvent.KEYCODE_SPACE -> if (player.isFullscreen) {
-                player.playPause()
-                if (player.isPlaying) {
-                    player.hideControls(0L, 0L)
-                }
-                return true
-            }
-
-            KeyEvent.KEYCODE_BACK -> if (DeviceUtils.isTv(player.context)
-                && player.isControlsVisible
-            ) {
-                player.hideControls(0L, 0L)
-                return true
-            }
-
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN,
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER -> {
-                if ((binding.root.hasFocus() && !binding.playbackControlRoot.hasFocus())
-                    || player.isQueueVisible
-                ) {
-                    // do not interfere with focus in playlist and play queue etc.
-                    return false
-                }
-
-                if (player.currentState.isBlocked) {
-                    return true
-                }
-
-                if (player.isControlsVisible) {
-                    player.hideControls(
-                        Player.DEFAULT_CONTROLS_DURATION.toLong(),
-                        Player.DPAD_CONTROLS_HIDE_TIME.toLong()
-                    )
-                } else {
-                    binding.playPauseButton.requestFocus()
-                    player.showControlsThenHide()
-                    player.showSystemUIPartially()
-                    return true
-                }
-            }
-
-            else -> return false
+        if (keyCode != KeyEvent.KEYCODE_SPACE || !player.isFullscreen) {
+            return false
         }
-        return false
+        player.playPause()
+        if (player.isPlaying) {
+            player.hideControls(0L, 0L)
+        }
+        return true
     }
 
     //region Pinch to zoom

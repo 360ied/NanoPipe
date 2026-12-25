@@ -28,9 +28,7 @@ import androidx.preference.PreferenceViewHolder;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.NotificationConstants;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.ThemeHelper;
-import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.util.List;
 
@@ -234,10 +232,6 @@ public class NotificationActionsPreference extends Preference {
                 radioGroup.addView(radioButton);
             }
             alertDialog.show();
-
-            if (DeviceUtils.isTv(getContext())) {
-                FocusOverlayView.setupFocusObserver(alertDialog);
-            }
         }
     }
 }

@@ -70,7 +70,6 @@ import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.selection.SelectionToolbar;
 import org.schabi.newpipe.util.*;
-import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -153,9 +152,6 @@ public class MainActivity extends AppCompatActivity {
             setupDrawer();
         } catch (final Exception e) {
             ErrorUtil.showUiErrorSnackbar(this, "Setting up drawer", e);
-        }
-        if (DeviceUtils.isTv(this)) {
-            FocusOverlayView.setupFocusObserver(this);
         }
         openMiniPlayerUponPlayerStarted();
     }
@@ -381,13 +377,6 @@ public class MainActivity extends AppCompatActivity {
     public void onBackPressed() {
         if (DEBUG) {
             Log.d(TAG, "onBackPressed() called");
-        }
-
-        if (DeviceUtils.isTv(this)) {
-            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
-                mainBinding.getRoot().closeDrawers();
-                return;
-            }
         }
 
         // In case bottomSheet is not visible on the screen or collapsed we can assume that the user

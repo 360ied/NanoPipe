@@ -1,29 +1,19 @@
 package org.schabi.newpipe.util;
 
-import android.app.UiModeManager;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.os.BatteryManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.TypedValue;
-import android.view.KeyEvent;
 
 import androidx.annotation.Dimension;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
-import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 
 public final class DeviceUtils {
-
-    private static final String AMAZON_FEATURE_FIRE_TV = "amazon.hardware.fire_tv";
-    private static Boolean isTV = null;
-    private static Boolean isFireTV = null;
 
     /**
      * <p>The app version code that corresponds to the last update
@@ -71,48 +61,6 @@ public final class DeviceUtils {
     private DeviceUtils() {
     }
 
-    public static boolean isFireTv() {
-        if (isFireTV != null) {
-            return isFireTV;
-        }
-
-        isFireTV =
-                App.getApp().getPackageManager().hasSystemFeature(AMAZON_FEATURE_FIRE_TV);
-        return isFireTV;
-    }
-
-    public static boolean isTv(final Context context) {
-        if (isTV != null) {
-            return isTV;
-        }
-
-        final PackageManager pm = App.getApp().getPackageManager();
-
-        // from doc: https://developer.android.com/training/tv/start/hardware.html#runtime-check
-        boolean isTv = ContextCompat.getSystemService(context, UiModeManager.class)
-                .getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION
-                || isFireTv()
-                || pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION);
-
-        // from https://stackoverflow.com/a/58932366
-        if (!isTv) {
-            final BatteryManager batteryManager = context.getSystemService(BatteryManager.class);
-            if (batteryManager != null) {
-                final boolean isBatteryAbsent = batteryManager.getIntProperty(
-                        BatteryManager.BATTERY_PROPERTY_CAPACITY) == 0;
-                isTv = isBatteryAbsent
-                        && !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-                        && pm.hasSystemFeature(PackageManager.FEATURE_USB_HOST)
-                        && pm.hasSystemFeature(PackageManager.FEATURE_ETHERNET);
-            }
-        }
-
-        isTv = isTv || pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK);
-
-        DeviceUtils.isTV = isTv;
-        return DeviceUtils.isTV;
-    }
-
     public static boolean isTablet(@NonNull final Context context) {
         final String tabletModeSetting = PreferenceManager.getDefaultSharedPreferences(context)
                 .getString(context.getString(R.string.tablet_mode_key), "");
@@ -126,18 +74,6 @@ public final class DeviceUtils {
         // else automatically determine whether we are in a tablet or not
         return (context.getResources().getConfiguration().screenLayout
                 & Configuration.SCREENLAYOUT_SIZE_MASK) >= Configuration.SCREENLAYOUT_SIZE_LARGE;
-    }
-
-    public static boolean isConfirmKey(final int keyCode) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_SPACE:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-                return true;
-            default:
-                return false;
-        }
     }
 
     public static int dpToPx(@Dimension(unit = Dimension.DP) final int dp,

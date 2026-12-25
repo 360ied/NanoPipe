@@ -24,6 +24,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.R;
@@ -48,7 +49,6 @@ import org.schabi.newpipe.util.ToolbarFilterHelper;
 import org.schabi.newpipe.util.selection.SelectionController;
 import org.schabi.newpipe.util.selection.SelectionToolbar;
 import org.schabi.newpipe.util.selection.StreamSelectionActions;
-import org.schabi.newpipe.views.SuperScrollLayoutManager;
 
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import javax.annotation.Nonnull;
@@ -425,7 +425,7 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     }
 
     protected RecyclerView.LayoutManager getListLayoutManager() {
-        return new SuperScrollLayoutManager(activity);
+        return new LinearLayoutManager(activity);
     }
 
     protected RecyclerView.LayoutManager getGridLayoutManager() {

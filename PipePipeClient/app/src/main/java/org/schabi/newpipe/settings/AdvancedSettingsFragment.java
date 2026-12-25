@@ -11,7 +11,6 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.util.DeviceUtils;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PicassoHelper;
 import org.schabi.newpipe.util.ServiceHelper;
@@ -65,10 +64,6 @@ public class AdvancedSettingsFragment extends BasePreferenceFragment implements 
                     }
                     return true;
                 });
-
-        if (DeviceUtils.isTv(getContext())) {
-            findPreference(getString(R.string.use_old_search_filter_key)).setVisible(false);
-        }
 
         updateAutoTranslatedSubtitlesPreferences();
         updateYoutubePlayerClientPreference();

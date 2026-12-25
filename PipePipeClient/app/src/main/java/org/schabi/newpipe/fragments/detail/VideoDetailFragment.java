@@ -184,7 +184,6 @@ public final class VideoDetailFragment
     private boolean tabSettingsChanged = false;
     private int lastAppBarVerticalOffset = Integer.MAX_VALUE;
     private boolean stickyPlayerEnabled;
-    private final Map<View, SavedFocus> blockedFocus = new HashMap<>();
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChangeListener =
             this::onSharedPreferencesChanged;
 
@@ -751,18 +750,6 @@ public final class VideoDetailFragment
                         ? View.VISIBLE
                         : View.GONE
         );
-
-        if (DeviceUtils.isTv(getContext())) {
-            // remove ripple effects from detail controls
-            final int transparent = ContextCompat.getColor(requireContext(),
-                    R.color.transparent_background_color);
-            binding.detailControlsPlaylistAppend.setBackgroundColor(transparent);
-            binding.detailControlsBackground.setBackgroundColor(transparent);
-            binding.detailControlsDownload.setBackgroundColor(transparent);
-            binding.detailControlsShare.setBackgroundColor(transparent);
-            binding.detailControlsOpenInBrowser.setBackgroundColor(transparent);
-            binding.detailControlsPlayWithKodi.setBackgroundColor(transparent);
-        }
     }
 
     @Override
@@ -1195,7 +1182,7 @@ public final class VideoDetailFragment
             try {
                 if (binding.relatedItemsLayout == null) { // phone
                     pageAdapter.updateItem(RELATED_TAB_TAG, RelatedItemsFragment.getInstance(info));
-                } else { // tablet + TV
+                } else { // tablet
                     getChildFragmentManager().beginTransaction()
                             .replace(R.id.relatedItemsLayout, RelatedItemsFragment.getInstance(info))
                             .commitAllowingStateLoss();
@@ -1546,19 +1533,6 @@ public final class VideoDetailFragment
 
         setPageScrollable(!fullscreen);
         updateViewPagerVisibility();
-        // Keep the DPAD focus from wandering into the hidden detail page
-        setPageFocusBlocked(fullscreen, player.getRootView());
-
-        if (fullscreen && DeviceUtils.isTv(getContext())) {
-            // The focus is still on the detail page's thumbnail (drawn as a white frame) or on
-            // the overlay button, both underneath the fullscreen player. Hand it to the player.
-            binding.detailThumbnailRootLayout.clearFocus();
-            player.getRootView().post(() -> {
-                if (isPlayerAvailable() && player.isFullscreen()) {
-                    player.getBinding().playPauseButton.requestFocus();
-                }
-            });
-        }
     }
 
     /**
@@ -1583,94 +1557,7 @@ public final class VideoDetailFragment
         }
     }
 
-    /**
-     * The fullscreen player stays inside the detail page (see {@link #addVideoPlayerView()}), so
-     * the page cannot be blocked as a whole. Instead make every view around the player
-     * unfocusable: the siblings along the path from the player up to the page root, and the
-     * focusable ancestors on that path (the thumbnail, which draws a white frame when focused).
-     */
-    private void setPageFocusBlocked(final boolean blocked, @NonNull final View playerRoot) {
-        // Always restore first: the page or the player view may have changed since last time
-        for (final Map.Entry<View, SavedFocus> entry : blockedFocus.entrySet()) {
-            entry.getValue().restore(entry.getKey());
-        }
-        blockedFocus.clear();
-        if (!blocked || binding == null) {
-            return;
-        }
-        final View pageRoot = binding.getRoot();
-        View child = playerRoot;
-        ViewGroup parent = child.getParent() instanceof ViewGroup
-                ? (ViewGroup) child.getParent() : null;
-        while (parent != null) {
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                final View sibling = parent.getChildAt(i);
-                if (sibling != child) {
-                    blockFocus(sibling);
-                }
-            }
-            if (parent == pageRoot) {
-                break;
-            }
-            if (parent.isFocusable()) {
-                blockedFocus.put(parent, new SavedFocus(parent));
-                parent.setFocusable(false);
-            }
-            child = parent;
-            parent = child.getParent() instanceof ViewGroup
-                    ? (ViewGroup) child.getParent() : null;
-        }
-    }
-
-    /** Makes the view and all of its descendants unfocusable. */
-    private void blockFocus(@NonNull final View view) {
-        final ViewGroup group = view instanceof ViewGroup ? (ViewGroup) view : null;
-        final boolean descendantsBlocked = group == null
-                || group.getDescendantFocusability() == ViewGroup.FOCUS_BLOCK_DESCENDANTS;
-        if (!view.isFocusable() && descendantsBlocked) {
-            return;
-        }
-        blockedFocus.put(view, new SavedFocus(view));
-        if (view.isFocusable()) {
-            view.setFocusable(false);
-        }
-        if (group != null) {
-            group.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        }
-    }
-
-    /** Focus state of a view before it was blocked by {@link #setPageFocusBlocked}. */
-    private static final class SavedFocus {
-        private final boolean wasFocusable;
-        // keeps FOCUSABLE_AUTO instead of turning it into an explicit value on restore
-        private final int focusable;
-        private final boolean focusableInTouchMode;
-        @Nullable
-        private final Integer descendantFocusability;
-
-        SavedFocus(@NonNull final View view) {
-            wasFocusable = view.isFocusable();
-            focusable = view.getFocusable();
-            focusableInTouchMode = view.isFocusableInTouchMode();
-            descendantFocusability = view instanceof ViewGroup
-                    ? ((ViewGroup) view).getDescendantFocusability() : null;
-        }
-
-        void restore(@NonNull final View view) {
-            if (wasFocusable) {
-                view.setFocusable(focusable);
-                view.setFocusableInTouchMode(focusableInTouchMode);
-            }
-            if (descendantFocusability != null) {
-                ((ViewGroup) view).setDescendantFocusability(descendantFocusability);
-            }
-        }
-    }
-
     private void removeVideoPlayerView() {
-        if (isPlayerAvailable()) {
-            setPageFocusBlocked(false, player.getRootView());
-        }
         makeDefaultHeightForVideoPlaceholder();
 
         playerService.removeViewFromParent();

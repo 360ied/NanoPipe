@@ -171,7 +171,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     private View searchSubmit;
 
     private SearchFilterUI searchFilterUi;
-    private boolean isTv;
     private boolean useOldSearchFilter;
 
     private boolean suggestionsPanelVisible = false;
@@ -291,9 +290,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         suggestionListAdapter = new SuggestionListAdapter(activity);
         historyRecordManager = new HistoryRecordManager(context);
 
-        isTv = DeviceUtils.isTv(context);
-
-        useOldSearchFilter = isTv || prefs.getBoolean(
+        useOldSearchFilter = prefs.getBoolean(
                 context.getString(R.string.use_old_search_filter_key), false);
     }
 
@@ -711,9 +708,6 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             }
             if ((showLocalSuggestions || showRemoteSuggestions) && !isErrorPanelVisible()) {
                 showSuggestionsPanel();
-            }
-            if (DeviceUtils.isTv(getContext())) {
-                showKeyboardSearch();
             }
         });
 

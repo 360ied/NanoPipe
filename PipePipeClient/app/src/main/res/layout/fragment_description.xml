@@ -119,7 +119,7 @@
             app:layout_constraintTop_toTopOf="@id/detail_staffs_bar_header_view"
             app:srcCompat="@drawable/ic_arrow_drop_up" />
 
-        <org.schabi.newpipe.views.NewPipeRecyclerView
+        <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/detail_staff_list_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
