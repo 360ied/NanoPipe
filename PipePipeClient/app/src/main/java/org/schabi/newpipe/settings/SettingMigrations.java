@@ -121,6 +121,14 @@ public final class SettingMigrations {
         }
     };
 
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        protected void migrate(final Context context) {
+            // The tabs of the main page are not customizable anymore: forget the saved ones.
+            sp.edit().remove("saved_tabs_key").apply();
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -133,12 +141,13 @@ public final class SettingMigrations {
             MIGRATION_2_3,
             MIGRATION_3_4,
             MIGRATION_4_5,
+            MIGRATION_5_6,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
 
 
     public static void initMigrations(final Context context, final boolean isFirstRun) {

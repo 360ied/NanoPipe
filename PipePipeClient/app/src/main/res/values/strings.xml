@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources tools:ignore="MissingTranslation" xmlns:tools="http://schemas.android.com/tools">
-<string name="main_bg_subtitle">Tap the magnifying glass to get started.</string>
 <string name="upload_date_text">Published on %1$s</string>
 <string name="no_player_found">No stream player found. Install VLC?</string>
 <string name="no_player_found_toast">No stream player found (you can install VLC to play it).</string>
@@ -28,7 +27,6 @@
 <string name="show_info">Show info</string>
 <string name="tab_subscriptions">Subscriptions</string>
 <string name="tab_bookmarks">Bookmarked Playlists</string>
-<string name="tab_choose">Choose Tab</string>
 <string name="back">Back</string>
 <string name="replies">Replies</string>
 <string name="controls_background_title">Background</string>
@@ -201,9 +199,6 @@
 <string name="file_name_empty_error">Filename cannot be empty</string>
 <string name="error_occurred_detail">An error occurred: %1$s</string>
 <string name="no_streams_available_download">No streams available to download</string>
-<string name="saved_tabs_invalid_json">Could not read saved tabs, so using default ones</string>
-<string name="restore_defaults">Restore defaults</string>
-<string name="restore_defaults_confirmation">Do you want to restore defaults?</string>
 <!-- error activity -->
 <string name="error_report_notification_title_new">NanoPipe encountered an error, tap to report</string>
 <string name="error_report_notification_toast">An error occurred, see the notification</string>
@@ -313,15 +308,6 @@
 <string name="title_last_played">Last Played</string>
 <string name="title_most_played">Most Played</string>
 <!-- Content -->
-<string name="main_page_content">Content of main page</string>
-<string name="main_page_content_summary">What tabs are shown on the main page</string>
-<string name="main_page_content_swipe_remove">Swipe items to remove them</string>
-<string name="blank_page_summary">Blank Page</string>
-<string name="channel_page_summary">Channel Page</string>
-<string name="select_a_channel">Select a channel</string>
-<string name="no_channel_subscribed_yet">No channel subscriptions yet</string>
-<string name="select_a_playlist">Select a playlist</string>
-<string name="no_playlist_bookmarked_yet">No playlist bookmarks yet</string>
 <string name="export_complete_toast">Exported</string>
 <string name="import_complete_toast">Imported</string>
 <string name="no_valid_zip_file">No valid ZIP file</string>
@@ -331,7 +317,6 @@
 <string name="error_unable_to_load_comments">Could not load comments</string>
 <string name="localization_changes_requires_app_restart">The language will change once the app is restarted</string>
 <!-- Kiosk Names -->
-<string name="local">Local</string>
 <string name="conferences">Conferences</string>
 <!-- Play Queue -->
 <string name="title_activity_play_queue">Play queue</string>
@@ -695,7 +680,6 @@
 <string name="detail_sub_channel_thumbnail_view_description">Channel\'s avatar thumbnail</string>
 <string name="channel_created_by">Created by %s</string>
 <string name="video_detail_by">By %s</string>
-<string name="playlist_page_summary">Playlist Page</string>
 <string name="show_thumbnail_title">Show thumbnail</string>
 <string name="show_thumbnail_summary">Use thumbnail for both lock screen background and notifications</string>
 <string name="chapters">Chapters</string>
@@ -903,8 +887,6 @@
 <string name="channel_removed_from_group">Removed from group</string>
 <string name="press_back_again_to_exit">Press back again to exit</string>
 <string name="always_list_mode_for_bookmark_title">Always use list mode for Bookmarks</string>
-<string name="select_channel_group_prompt">Select a channel group</string>
-<string name="channel_group_tab_summary">Channel Group</string>
 <string name="need_login_hint">This content requires a YouTube account to view, which is not supported.</string>
 <string name="exit_app_confirmation_message">Show a "press back again to quit" toast to avoid accidental quiting</string>
 <string name="exit_app_confirmation_title">Exit app confirmation</string>

@@ -7,7 +7,6 @@ import static android.widget.RelativeLayout.BELOW;
 import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_BOTTOM;
 import static com.google.android.material.tabs.TabLayout.INDICATOR_GRAVITY_TOP;
 
-import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -21,8 +20,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -36,29 +37,22 @@ import org.schabi.newpipe.BaseFragment;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.FragmentMainBinding;
 import org.schabi.newpipe.error.ErrorUtil;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
-import org.schabi.newpipe.local.feed.FeedFragment;
-import org.schabi.newpipe.settings.tabs.Tab;
-import org.schabi.newpipe.settings.tabs.TabsManager;
+import org.schabi.newpipe.local.bookmark.BookmarkFragment;
+import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.views.ScrollableTabLayout;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.function.Supplier;
 
 public class MainFragment extends BaseFragment
         implements TabLayout.OnTabSelectedListener, BackPressable {
     private FragmentMainBinding binding;
-    private SelectedTabsPagerAdapter pagerAdapter;
+    private HomeTabsPagerAdapter pagerAdapter;
     private boolean closeToolbarFilterOnIdle = false;
 
-    private final List<Tab> tabsList = new ArrayList<>();
-    private TabsManager tabsManager;
-
-    private boolean hasTabsChanged = false;
     private SharedPreferences prefs;
     private boolean mainTabsPositionBottom;
     private String mainTabsPositionKey;
@@ -72,23 +66,9 @@ public class MainFragment extends BaseFragment
     public void onCreate(final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setHasOptionsMenu(true);
-        tabsManager = TabsManager.getManager(activity);
-        tabsManager.setSavedTabsListener(() -> {
-            if (DEBUG) {
-                Log.d(TAG, "TabsManager.SavedTabsChangeListener: "
-                        + "onTabsChanged called, isResumed = " + isResumed());
-            }
-            if (isResumed()) {
-                setupTabs();
-            } else {
-                hasTabsChanged = true;
-            }
-        });
-
         prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
         mainTabsPositionKey = getString(R.string.main_tabs_position_key);
         mainTabsPositionBottom = prefs.getBoolean(mainTabsPositionKey, false);
-
     }
 
     @Override
@@ -126,10 +106,6 @@ public class MainFragment extends BaseFragment
     public void onResume() {
         super.onResume();
 
-        if (hasTabsChanged) {
-            setupTabs();
-        }
-
         final boolean newMainTabsPosition = prefs.getBoolean(mainTabsPositionKey, false);
         if (mainTabsPositionBottom != newMainTabsPosition) {
             mainTabsPositionBottom = newMainTabsPosition;
@@ -140,7 +116,6 @@ public class MainFragment extends BaseFragment
     @Override
     public void onDestroy() {
         super.onDestroy();
-        tabsManager.unsetSavedTabsListener();
         if (binding != null) {
             binding.pager.setAdapter(null);
             binding = null;
@@ -188,44 +163,24 @@ public class MainFragment extends BaseFragment
     //////////////////////////////////////////////////////////////////////////*/
 
     private void setupTabs() {
-        tabsList.clear();
-        tabsList.addAll(tabsManager.getTabs());
-
-        if (pagerAdapter == null || !pagerAdapter.sameTabs(tabsList)) {
-            pagerAdapter = new SelectedTabsPagerAdapter(requireContext(),
-                    getChildFragmentManager(), tabsList);
+        binding.pager.setOffscreenPageLimit(HomeTab.values().length);
+        if (pagerAdapter == null) {
+            pagerAdapter = new HomeTabsPagerAdapter(getChildFragmentManager());
         }
-
-        binding.pager.setAdapter(null);
-        binding.pager.setOffscreenPageLimit(tabsList.size());
         binding.pager.setAdapter(pagerAdapter);
 
-        updateTabsIconAndDescription();
-        updateTitleForTab(binding.pager.getCurrentItem());
-        tabsManager.observeGroups(getViewLifecycleOwner(), tabsList, () -> {
-            updateTabsIconAndDescription();
-            final int current = binding.pager.getCurrentItem();
-            if (tabsList.get(current) instanceof Tab.ChannelGroupTab) {
-                updateTitleForTab(current);
-            }
-        });
-
-        hasTabsChanged = false;
-    }
-
-    private void updateTabsIconAndDescription() {
-        for (int i = 0; i < tabsList.size(); i++) {
-            final TabLayout.Tab tabToSet = binding.mainTabLayout.getTabAt(i);
-            if (tabToSet != null) {
-                final Tab tab = tabsList.get(i);
-                tabToSet.setIcon(tab.getTabIconRes(requireContext()));
-                tabToSet.setContentDescription(tab.getTabName(requireContext()));
+        for (final HomeTab homeTab : HomeTab.values()) {
+            final TabLayout.Tab tab = binding.mainTabLayout.getTabAt(homeTab.ordinal());
+            if (tab != null) {
+                tab.setIcon(homeTab.icon);
+                tab.setContentDescription(homeTab.title);
             }
         }
+        updateTitleForTab(binding.pager.getCurrentItem());
     }
 
     private void updateTitleForTab(final int tabPosition) {
-        setTitle(tabsList.get(tabPosition).getTabName(requireContext()));
+        setTitle(getString(HomeTab.values()[tabPosition].title));
         final ActionBar actionBar = activity.getSupportActionBar();
         if (actionBar != null && actionBar.getCustomView() != null) {
             // a toolbar filter takes the place of the title, and brings it back when closed
@@ -290,12 +245,6 @@ public class MainFragment extends BaseFragment
         if (!isAdded()) {
             return;
         }
-        for (final Fragment child : getChildFragmentManager().getFragments()) {
-            // takes its field out of the action bar as soon as it is left, but keeps the search
-            if (child instanceof FeedFragment && !child.isResumed()) {
-                ((FeedFragment) child).onBackPressed();
-            }
-        }
         if (activity.getSupportActionBar() == null
                 || activity.getSupportActionBar().getCustomView() == null) {
             return;
@@ -319,53 +268,41 @@ public class MainFragment extends BaseFragment
         return false;
     }
 
-    private static final class SelectedTabsPagerAdapter
-            extends FragmentStatePagerAdapterMenuWorkaround {
-        private final Context context;
-        private final List<Tab> internalTabsList;
+    private enum HomeTab {
+        SUBSCRIPTIONS(R.string.tab_subscriptions, R.drawable.ic_tv, SubscriptionFragment::new),
+        BOOKMARKS(R.string.tab_bookmarks, R.drawable.ic_bookmark, BookmarkFragment::new);
 
-        private SelectedTabsPagerAdapter(final Context context,
-                                         final FragmentManager fragmentManager,
-                                         final List<Tab> tabsList) {
+        @StringRes
+        private final int title;
+        @DrawableRes
+        private final int icon;
+        private final Supplier<BaseFragment> fragmentSupplier;
+
+        HomeTab(@StringRes final int title, @DrawableRes final int icon,
+                final Supplier<BaseFragment> fragmentSupplier) {
+            this.title = title;
+            this.icon = icon;
+            this.fragmentSupplier = fragmentSupplier;
+        }
+    }
+
+    private static final class HomeTabsPagerAdapter
+            extends FragmentStatePagerAdapterMenuWorkaround {
+        private HomeTabsPagerAdapter(final FragmentManager fragmentManager) {
             super(fragmentManager, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
-            this.context = context;
-            this.internalTabsList = new ArrayList<>(tabsList);
         }
 
         @NonNull
         @Override
         public Fragment getItem(final int position) {
-            final Tab tab = internalTabsList.get(position);
-
-            final Fragment fragment;
-            try {
-                fragment = tab.getFragment(context);
-            } catch (final ExtractionException e) {
-                ErrorUtil.showUiErrorSnackbar(context, "Getting fragment item", e);
-                return new BlankFragment();
-            }
-
-            if (fragment instanceof BaseFragment) {
-                ((BaseFragment) fragment).useAsFrontPage(true);
-            }
-
+            final BaseFragment fragment = HomeTab.values()[position].fragmentSupplier.get();
+            fragment.useAsFrontPage(true);
             return fragment;
         }
 
         @Override
-        public int getItemPosition(@NonNull final Object object) {
-            // Causes adapter to reload all Fragments when
-            // notifyDataSetChanged is called
-            return POSITION_NONE;
-        }
-
-        @Override
         public int getCount() {
-            return internalTabsList.size();
-        }
-
-        public boolean sameTabs(final List<Tab> tabsToCompare) {
-            return internalTabsList.equals(tabsToCompare);
+            return HomeTab.values().length;
         }
     }
 }

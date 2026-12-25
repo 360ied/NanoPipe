@@ -10,7 +10,6 @@
     <string name="current_service_key">service</string>
     <string name="default_service_value">@string/youtube</string>
 
-    <string name="saved_tabs_key">saved_tabs_key</string>
 
     <!-- Key values -->
     <string name="download_path_video_key">download_path</string>
@@ -251,7 +250,6 @@
     <string name="show_auto_translated_subtitles_key">show_auto_translated_subtitles</string>
     <string name="enable_search_history_key">enable_search_history</string>
     <string name="enable_watch_history_key">enable_watch_history</string>
-    <string name="main_page_content_key">main_page_content</string>
     <string name="enable_playback_resume_key">enable_playback_resume</string>
     <string name="adjustment_step_key">adjustment_step_key</string>
     <string name="playback_unhook_key">playback_unhook_key</string>

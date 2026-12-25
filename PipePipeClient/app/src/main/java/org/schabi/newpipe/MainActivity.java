@@ -342,14 +342,6 @@ public class MainActivity extends AppCompatActivity {
             ActivityCompat.recreate(this);
         }
 
-        if (sharedPreferences.getBoolean(Constants.KEY_MAIN_PAGE_CHANGE, false)) {
-            if (DEBUG) {
-                Log.d(TAG, "main page has changed, recreating main fragment...");
-            }
-            sharedPreferences.edit().putBoolean(Constants.KEY_MAIN_PAGE_CHANGE, false).apply();
-            NavigationHelper.openMainActivity(this);
-        }
-
         final boolean isHistoryEnabled = sharedPreferences.getBoolean(
                 getString(R.string.enable_watch_history_key), true);
         drawerLayoutBinding.navigation.getMenu().findItem(ITEM_ID_HISTORY)
