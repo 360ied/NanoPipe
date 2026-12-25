@@ -180,8 +180,6 @@ class PlayerStartController(private val player: Player) {
             player.binding.root.visibility = View.VISIBLE
             player.initVideoPlayer()
             player.closeItemsList()
-            // Android TV: without it focus will frame the whole player
-            player.binding.playPauseButton.requestFocus()
 
             // Note: This is for automatically playing (when "Resume playback" is off), see #6179
             if (player.getPlayWhenReady()) {

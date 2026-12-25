@@ -1,7 +1,6 @@
 package org.schabi.newpipe.player
 
 import android.util.Log
-import android.view.KeyEvent
 import android.view.View
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -18,11 +17,11 @@ import org.schabi.newpipe.views.player.PlayerFastSeekOverlay.PerformListener.Fas
 import java.util.Locale
 
 /**
- * Owns the touch/keyboard interaction of a [Player].
+ * Owns the touch interaction of a [Player].
  *
- * The gesture detector, the gesture listener, the drag-to-seek/volume/brightness/speed overlays,
- * the pinch-to-zoom indicator and the key handling live here. [Player] keeps only thin
- * delegates for the calls that other components still route through it.
+ * The gesture detector, the gesture listener, the drag-to-seek/volume/brightness/speed overlays
+ * and the pinch-to-zoom indicator live here. [Player] keeps only thin delegates for the calls
+ * that other components still route through it.
  */
 class PlayerGestureController(private val player: Player) {
 
@@ -160,20 +159,6 @@ class PlayerGestureController(private val player: Player) {
                 }
             })
         listener.doubleTapControls(player.binding.fastSeekOverlay)
-    }
-
-    /**
-     * Handles [Player.onKeyDown] from the parent activity (hardware keyboards).
-     */
-    fun onKeyDown(keyCode: Int): Boolean {
-        if (keyCode != KeyEvent.KEYCODE_SPACE || !player.isFullscreen) {
-            return false
-        }
-        player.playPause()
-        if (player.isPlaying) {
-            player.hideControls(0L, 0L)
-        }
-        return true
     }
 
     //region Pinch to zoom

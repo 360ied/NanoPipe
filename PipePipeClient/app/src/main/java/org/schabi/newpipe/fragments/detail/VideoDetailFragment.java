@@ -93,7 +93,6 @@ import org.schabi.newpipe.player.PlayerPlaybackParameters;
 import org.schabi.newpipe.player.RepeatMode;
 import org.schabi.newpipe.player.PlaybackStartupTrace;
 import org.schabi.newpipe.player.PlayerUiModeController;
-import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.event.PlayerServiceExtendedEventListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
@@ -131,7 +130,6 @@ public final class VideoDetailFragment
         View.OnClickListener,
         View.OnLongClickListener,
         PlayerServiceExtendedEventListener,
-        OnKeyDownListener,
         SponsorBlockFragmentListener {
     public static final String KEY_SWITCHING_PLAYERS = "switching_players";
 
@@ -862,11 +860,6 @@ public final class VideoDetailFragment
      * The peek is the current video.
      */
     private static LinkedList<StackItem> stack = new LinkedList<>();
-
-    @Override
-    public boolean onKeyDown(final int keyCode) {
-        return isPlayerAvailable() && player.onKeyDown(keyCode);
-    }
 
     @Override
     public boolean onBackPressed() {
@@ -2482,8 +2475,8 @@ public final class VideoDetailFragment
     //////////////////////////////////////////////////////////////////////////*/
 
     /**
-     * That's for Android TV support. Move focus from main fragment to the player or back
-     * based on what is currently selected
+     * Move focus from main fragment to the player or back based on what is currently selected,
+     * so that the on-screen keyboard and screen readers don't act on the page underneath
      *
      * @param toMain if true than the main fragment will be focused or the player otherwise
      */

@@ -175,10 +175,6 @@ class PlayerQueueController(private val player: Player) {
                 player.binding.itemsListPanel.translationY =
                     -player.binding.itemsListPanel.height * 5f
             }
-
-            // clear focus, otherwise a white rectangle remains on top of the player
-            player.binding.itemsListClose.clearFocus()
-            player.binding.playPauseButton.requestFocus()
         }
     }
 

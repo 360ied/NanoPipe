@@ -81,7 +81,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     private SelectionToolbar selectionToolbar;
     private final CompositeDisposable selectionDisposables = new CompositeDisposable();
     private static final String SELECTION_STATE_KEY = "list_selection";
-    private int focusedPosition = -1;
     private int hiddenItemCount;
     private boolean manualFilterContinuation;
     /** True while the user's local toolbar filter has text; suspends automatic paging. */
@@ -332,17 +331,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         return "." + infoListAdapter.getItemsList().size() + ".list";
     }
 
-    private int getFocusedPosition() {
-        try {
-            final View focusedItem = itemsList.getFocusedChild();
-            final RecyclerView.ViewHolder itemHolder =
-                    itemsList.findContainingViewHolder(focusedItem);
-            return itemHolder.getBindingAdapterPosition();
-        } catch (final NullPointerException e) {
-            return -1;
-        }
-    }
-
     @Override
     public void writeTo(final Queue<Object> objectsToSave) {
         if (!useDefaultStateSaving) {
@@ -350,7 +338,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
 
         objectsToSave.add(infoListAdapter.getItemsList());
-        objectsToSave.add(getFocusedPosition());
     }
 
     @Override
@@ -362,22 +349,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
 
         infoListAdapter.getItemsList().clear();
         infoListAdapter.getItemsList().addAll((List<InfoItem>) savedObjects.poll());
-        restoreFocus((Integer) savedObjects.poll());
-    }
-
-    private void restoreFocus(final Integer position) {
-        if (position == null || position < 0) {
-            return;
-        }
-
-        itemsList.post(() -> {
-            final RecyclerView.ViewHolder focusedHolder =
-                    itemsList.findViewHolderForAdapterPosition(position);
-
-            if (focusedHolder != null) {
-                focusedHolder.itemView.requestFocus();
-            }
-        });
     }
 
     @Override
@@ -401,18 +372,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         if (useDefaultStateSaving) {
             savedState = StateSaver.tryToRestore(bundle, this);
         }
-    }
-
-    @Override
-    public void onStop() {
-        focusedPosition = getFocusedPosition();
-        super.onStop();
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        restoreFocus(focusedPosition);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

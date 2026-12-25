@@ -3,8 +3,6 @@ package org.schabi.newpipe.info_list.holder;
 import android.content.SharedPreferences;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
-import android.text.method.LinkMovementMethod;
-import android.text.style.URLSpan;
 import android.text.util.Linkify;
 import android.util.Log;
 import android.view.View;
@@ -199,35 +197,7 @@ public class CommentsMiniInfoItemHolder extends InfoItemHolder {
         }
     }
 
-    private void allowLinkFocus() {
-        itemContentView.setMovementMethod(LinkMovementMethod.getInstance());
-    }
-
-    private void denyLinkFocus() {
-        itemContentView.setMovementMethod(null);
-    }
-
-    private boolean shouldFocusLinks() {
-        if (itemView.isInTouchMode()) {
-            return false;
-        }
-
-        final URLSpan[] urls = itemContentView.getUrls();
-
-        return urls != null && urls.length != 0;
-    }
-
-    private void determineLinkFocus() {
-        if (shouldFocusLinks()) {
-            allowLinkFocus();
-        } else {
-            denyLinkFocus();
-        }
-    }
-
     private void ellipsize() {
-        boolean hasEllipsis = false;
-
         if (itemContentView.getLineCount() > COMMENT_DEFAULT_LINES) {
             final int endOfLastLine = itemContentView
                     .getLayout()
@@ -240,16 +210,9 @@ public class CommentsMiniInfoItemHolder extends InfoItemHolder {
             final SpannableStringBuilder newVal =
                     new SpannableStringBuilder(text.subSequence(0, end)).append(" …");
             itemContentView.setText(newVal, TextView.BufferType.SPANNABLE);
-            hasEllipsis = true;
         }
 
         linkify();
-
-        if (hasEllipsis) {
-            denyLinkFocus();
-        } else {
-            determineLinkFocus();
-        }
     }
 
     private void toggleEllipsize() {
@@ -266,7 +229,6 @@ public class CommentsMiniInfoItemHolder extends InfoItemHolder {
         itemContentView.setMaxLines(COMMENT_EXPANDED_LINES);
         itemContentView.setText(commentContent, TextView.BufferType.SPANNABLE);
         linkify();
-        determineLinkFocus();
     }
 
     private void linkify() {
@@ -285,5 +247,7 @@ public class CommentsMiniInfoItemHolder extends InfoItemHolder {
                         return url;
                     }
                 });
+        // Adding links also sets a movement method, but CommentTextOnTouchListener opens them
+        itemContentView.setMovementMethod(null);
     }
 }

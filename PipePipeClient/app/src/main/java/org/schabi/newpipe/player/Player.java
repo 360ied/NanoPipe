@@ -1200,10 +1200,6 @@ public final class Player {
     public void manageControlsAfterOnClick(@NonNull final View v) {
         clickController.manageControlsAfterOnClick(v);
     }
-
-    public boolean onKeyDown(final int keyCode) {
-        return gestureController.onKeyDown(keyCode);
-    }
     //endregion
 
 

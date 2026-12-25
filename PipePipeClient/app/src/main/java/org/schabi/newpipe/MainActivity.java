@@ -30,7 +30,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -65,7 +64,6 @@ import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerIntentConstants;
-import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.selection.SelectionToolbar;
@@ -357,21 +355,6 @@ public class MainActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleIntent(intent);
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(final KeyEvent event) {
-        // The player goes first: in fullscreen the focus can still be on a view of the detail
-        // page hidden behind it, which would otherwise take the key
-        if (event.getAction() == KeyEvent.ACTION_DOWN && !bottomSheetHiddenOrCollapsed()) {
-            final Fragment fragment = getSupportFragmentManager()
-                    .findFragmentById(R.id.fragment_player_holder);
-            if (fragment instanceof OnKeyDownListener
-                    && ((OnKeyDownListener) fragment).onKeyDown(event.getKeyCode())) {
-                return true;
-            }
-        }
-        return super.dispatchKeyEvent(event);
     }
 
     @Override
