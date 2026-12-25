@@ -142,9 +142,7 @@ public class StatisticsPlaylistFragment
     @Override
     protected void initViews(final View rootView, final Bundle savedInstanceState) {
         super.initViews(rootView, savedInstanceState);
-        if (!useAsFrontPage) {
-            setTitle(getString(R.string.title_last_played));
-        }
+        setTitle(getString(R.string.title_last_played));
     }
 
     @Override

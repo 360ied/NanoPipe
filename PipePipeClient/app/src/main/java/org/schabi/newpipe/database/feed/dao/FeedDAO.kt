@@ -41,31 +41,6 @@ abstract class FeedDAO {
     )
     abstract fun getAllStreams(): Maybe<List<StreamWithState>>
 
-    @Query(
-        """
-        SELECT s.*, sst.progress_time
-        FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id
-
-        INNER JOIN feed f
-        ON s.uid = f.stream_id
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON fgs.subscription_id = f.subscription_id
-
-        WHERE fgs.group_id = :groupId
-
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
-        LIMIT 500
-        """
-    )
-    abstract fun getAllStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>>
-
     /**
      * @see StreamStateEntity.isFinished()
      * @see StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS
@@ -100,46 +75,6 @@ abstract class FeedDAO {
         """
     )
     abstract fun getLiveOrNotPlayedStreams(): Maybe<List<StreamWithState>>
-
-    /**
-     * @see StreamStateEntity.isFinished()
-     * @see StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS
-     * @param groupId the group id to get streams of
-     * @return all of the non-live, never-played and non-finished streams for the given feed group
-     *         (all of the cited conditions must hold for a stream to be in the returned list)
-     */
-    @Query(
-        """
-        SELECT s.*, sst.progress_time
-        FROM streams s
-
-        LEFT JOIN stream_state sst
-        ON s.uid = sst.stream_id
-        
-        LEFT JOIN stream_history sh
-        ON s.uid = sh.stream_id
-        
-        INNER JOIN feed f
-        ON s.uid = f.stream_id
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON fgs.subscription_id = f.subscription_id
-
-        WHERE fgs.group_id = :groupId
-        AND (
-            sh.stream_id IS NULL
-            OR sst.stream_id IS NULL
-            OR sst.progress_time < s.duration * 1000 - ${StreamStateEntity.PLAYBACK_FINISHED_END_MILLISECONDS}
-            OR sst.progress_time < s.duration * 1000 * 3 / 4
-            OR s.stream_type = 'LIVE_STREAM'
-            OR s.stream_type = 'AUDIO_LIVE_STREAM'
-        )
-
-        ORDER BY s.upload_date IS NULL DESC, s.upload_date DESC, s.uploader ASC
-        LIMIT 500
-        """
-    )
-    abstract fun getLiveOrNotPlayedStreamsForGroup(groupId: Long): Maybe<List<StreamWithState>>
 
     @Query(
         """
@@ -192,18 +127,8 @@ abstract class FeedDAO {
         }
     }
 
-    @Query(
-        """
-        SELECT MIN(lu.last_updated) FROM feed_last_updated lu
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON fgs.subscription_id = lu.subscription_id AND fgs.group_id = :groupId
-        """
-    )
-    abstract fun oldestSubscriptionUpdate(groupId: Long): Flowable<List<OffsetDateTime>>
-
     @Query("SELECT MIN(last_updated) FROM feed_last_updated")
-    abstract fun oldestSubscriptionUpdateFromAll(): Flowable<List<OffsetDateTime>>
+    abstract fun oldestSubscriptionUpdate(): Flowable<List<OffsetDateTime>>
 
     @Query("SELECT COUNT(*) FROM feed_last_updated WHERE last_updated IS NULL")
     abstract fun notLoadedCount(): Flowable<Long>
@@ -224,38 +149,6 @@ abstract class FeedDAO {
 
     @Query(
         """
-        SELECT COUNT(*) FROM subscriptions s
-        
-        INNER JOIN feed_group_subscription_join fgs
-        ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
-
-        LEFT JOIN feed_last_updated lu
-        ON s.uid = lu.subscription_id 
-
-        WHERE lu.last_updated IS NULL
-        """
-    )
-    abstract fun notLoadedCountForGroup(groupId: Long): Flowable<Long>
-
-    @Query(
-        """
-        SELECT s.* FROM subscriptions s
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
-
-        LEFT JOIN feed_last_updated lu
-        ON s.uid = lu.subscription_id
-
-        WHERE lu.last_updated IS NULL
-
-        ORDER BY s.name COLLATE NOCASE ASC
-        """
-    )
-    abstract fun getNotLoadedSubscriptionsForGroup(groupId: Long): List<SubscriptionEntity>
-
-    @Query(
-        """
         SELECT s.* FROM subscriptions s
 
         LEFT JOIN feed_last_updated lu
@@ -265,21 +158,6 @@ abstract class FeedDAO {
         """
     )
     abstract fun getAllOutdated(outdatedThreshold: OffsetDateTime): Flowable<List<SubscriptionEntity>>
-
-    @Query(
-        """
-        SELECT s.* FROM subscriptions s
-
-        INNER JOIN feed_group_subscription_join fgs
-        ON s.uid = fgs.subscription_id AND fgs.group_id = :groupId
-
-        LEFT JOIN feed_last_updated lu
-        ON s.uid = lu.subscription_id
-
-        WHERE lu.last_updated IS NULL OR lu.last_updated < :outdatedThreshold
-        """
-    )
-    abstract fun getAllOutdatedForGroup(groupId: Long, outdatedThreshold: OffsetDateTime): Flowable<List<SubscriptionEntity>>
 
     @Query(
         """

@@ -26,7 +26,6 @@ import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.RouterActivity;
 import org.schabi.newpipe.about.AboutActivity;
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.download.DownloadActivity;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
@@ -46,8 +45,6 @@ import org.schabi.newpipe.local.feed.FeedFragment;
 import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
 import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionListFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionsImportFragment;
 import org.schabi.newpipe.player.PlayerIntentConstants;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.PlayerService.PlayerType;
@@ -437,33 +434,11 @@ public final class NavigationHelper {
     }
 
     public static void openFeedFragment(final FragmentManager fragmentManager) {
-        openFeedFragment(fragmentManager, FeedGroupEntity.GROUP_ALL_ID, null);
-    }
-
-    public static void openFeedFragment(final FragmentManager fragmentManager, final long groupId,
-                                        @Nullable final String groupName) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, FeedFragment.newInstance(groupId, groupName))
+                .replace(R.id.fragment_holder, new FeedFragment())
                 .addToBackStack(null)
                 .commit();
     }
-
-    public static void openFeedChannelsFragment(
-            final FragmentManager fragmentManager,
-            final long groupId,
-            final String groupName
-    ) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, SubscriptionListFragment.newInstance(groupId, groupName))
-                .addToBackStack(null)
-                .commit();
-    }
-
-    // Overload for opening all subscriptions
-    public static void openFeedChannelsFragment(final FragmentManager fragmentManager) {
-        openFeedChannelsFragment(fragmentManager, FeedGroupEntity.GROUP_ALL_ID, "");
-    }
-
 
     public static void openBookmarksFragment(final FragmentManager fragmentManager) {
         defaultTransaction(fragmentManager)
@@ -491,20 +466,6 @@ public final class NavigationHelper {
     public static void openStatisticFragment(final FragmentManager fragmentManager) {
         defaultTransaction(fragmentManager)
                 .replace(R.id.fragment_holder, new StatisticsPlaylistFragment())
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openSubscriptionsImportFragment(final FragmentManager fragmentManager,
-                                                       final int serviceId) {
-        openSubscriptionsImportFragment(fragmentManager, R.id.fragment_holder, serviceId);
-    }
-
-    public static void openSubscriptionsImportFragment(final FragmentManager fragmentManager,
-                                                       final int fragmentHolderId,
-                                                       final int serviceId) {
-        defaultTransaction(fragmentManager)
-                .replace(fragmentHolderId, SubscriptionsImportFragment.getInstance(serviceId))
                 .addToBackStack(null)
                 .commit();
     }

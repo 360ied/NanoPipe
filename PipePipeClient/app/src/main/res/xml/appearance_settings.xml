@@ -69,14 +69,6 @@
         app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
-    <PreferenceScreen
-        android:fragment="org.schabi.newpipe.settings.tabs.ChooseTabsFragment"
-        android:key="@string/main_page_content_key"
-        android:summary="@string/main_page_content_summary"
-        android:title="@string/main_page_content"
-        app:singleLineTitle="false"
-        app:iconSpaceReserved="false" />
-
     <MultiSelectListPreference
         android:key="@string/video_tabs_key"
         android:summary="@string/video_tabs_summary"

@@ -10,7 +10,6 @@
     <string name="current_service_key">service</string>
     <string name="default_service_value">@string/youtube</string>
 
-    <string name="saved_tabs_key">saved_tabs_key</string>
 
     <!-- Key values -->
     <string name="download_path_video_key">download_path</string>
@@ -251,7 +250,6 @@
     <string name="show_auto_translated_subtitles_key">show_auto_translated_subtitles</string>
     <string name="enable_search_history_key">enable_search_history</string>
     <string name="enable_watch_history_key">enable_watch_history</string>
-    <string name="main_page_content_key">main_page_content</string>
     <string name="enable_playback_resume_key">enable_playback_resume</string>
     <string name="adjustment_step_key">adjustment_step_key</string>
     <string name="playback_unhook_key">playback_unhook_key</string>
@@ -1449,9 +1447,6 @@
         <item>@string/sponsor_block_skip_mode_highlight_value</item>
     </string-array>
     <string name="remember_search_filters_key">remember_search_filters</string>
-    <string name="import_subscriptions_key">import_subscriptions</string>
-    <string name="export_subscriptions_key">export_subscriptions</string>
-    <string name="import_youtube_subscriptions_key">import_youtube_subscriptions</string>
     <string name="clear_subscriptions_key">clear_subscriptions</string>
     <string name="rotate_fullscreen_to_video_orientation_key">rotate_fullscreen_to_video_orientation</string>
     <string name="rotation_controls_fullscreen_key" translatable="false">rotation_controls_fullscreen</string>

@@ -32,7 +32,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
-import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -50,9 +49,7 @@ import com.xwray.groupie.OnItemLongClickListener
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import kotlinx.coroutines.launch
-import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.databinding.FragmentFeedBinding
 import org.schabi.newpipe.error.ErrorInfo
@@ -94,15 +91,10 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
     private val feedBinding get() = _feedBinding!!
 
     private val viewModel: FeedViewModel by viewModels {
-        FeedViewModel.factory(requireContext(), groupId)
+        FeedViewModel.factory(requireContext())
     }
-    private val repository by lazy { DatabaseFeedRepository(requireContext(), groupId) }
+    private val repository by lazy { DatabaseFeedRepository(requireContext()) }
     private val disposables = CompositeDisposable()
-
-    private val groupId: Long
-        get() = arguments?.getLong(KEY_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID)
-            ?: FeedGroupEntity.GROUP_ALL_ID
-    private var groupName = ""
 
     private val settingsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key -> onSettingChanged(key) }
@@ -141,7 +133,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        groupName = arguments?.getString(KEY_GROUP_NAME).orEmpty()
         PreferenceManager.getDefaultSharedPreferences(requireContext())
             .registerOnSharedPreferenceChangeListener(settingsListener)
     }
@@ -158,13 +149,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
         feedBinding.playlistControl.root.configure(getString(R.string.list_control_page_feed))
         super.onViewCreated(rootView, savedInstanceState)
 
-        if (groupId != FeedGroupEntity.GROUP_ALL_ID) {
-            NewPipeDatabase.getInstance(requireContext()).feedGroupDAO().observeGroup(groupId)
-                .observe(viewLifecycleOwner) { group ->
-                    groupName = group?.name.orEmpty()
-                    if (isResumed) updateGroupTitle()
-                }
-        }
         updatePullToRefreshState()
 
         groupAdapter = GroupieAdapter().apply {
@@ -186,7 +170,7 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
                 viewModel.uiState.collect(::handleResult)
             }
         }
-        // Tabs next to the visible one are started, too, but must not bother the user.
+        // Notices are only for a user who is looking at this screen.
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 viewModel.uiState.collect(::showNotices)
@@ -373,16 +357,12 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
     // Menu
     // /////////////////////////////////////////////////////////////////////////
 
-    private fun updateGroupTitle() {
-        activity.supportActionBar?.title = groupName.ifEmpty { getString(R.string.fragment_feed_title) }
-    }
-
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         val state = viewModel.uiState.value
         val isSearching = state.query != null
         activity.supportActionBar?.setDisplayShowTitleEnabled(!isSearching)
-        updateGroupTitle()
+        activity.supportActionBar?.setTitle(R.string.fragment_feed_title)
 
         inflater.inflate(R.menu.menu_feed_fragment, menu)
         inflater.inflate(R.menu.menu_multi_select, menu)
@@ -397,8 +377,6 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
                 viewModel.toggleShowPlayedItems()
                 updateTogglePlayedItemsButton(item)
             }
-            R.id.menu_item_feed_channel_list ->
-                NavigationHelper.openFeedChannelsFragment(fm, groupId, groupName)
             R.id.action_search_feed -> {
                 viewModel.onQueryChanged("")
                 searchField.open()
@@ -706,22 +684,10 @@ class FeedFragment : BaseStateFragment<FeedUiState>(), BackPressable {
     override fun reloadContent() {
         viewModel.onRefreshRequested()
         hideNewItemsLoaded()
-        requireActivity().startService(
-            Intent(requireContext(), FeedLoadService::class.java)
-                .putExtra(FeedLoadService.EXTRA_GROUP_ID, groupId)
-        )
+        requireActivity().startService(Intent(requireContext(), FeedLoadService::class.java))
     }
 
     companion object {
-        const val KEY_GROUP_ID = "ARG_GROUP_ID"
-        const val KEY_GROUP_NAME = "ARG_GROUP_NAME"
         private const val KEY_SELECTION = "selection"
-
-        @JvmStatic
-        fun newInstance(groupId: Long = FeedGroupEntity.GROUP_ALL_ID, groupName: String? = null): FeedFragment {
-            val feedFragment = FeedFragment()
-            feedFragment.arguments = bundleOf(KEY_GROUP_ID to groupId, KEY_GROUP_NAME to groupName)
-            return feedFragment
-        }
     }
 }

@@ -34,8 +34,8 @@ class FeedViewModelTest {
     private val store = FeedLoadStatusStore()
     private val savedState = SavedStateHandle()
 
-    private fun viewModel(groupId: Long = 5) = FeedViewModel(
-        groupId, repository, store.loads(), savedState, scheduler, scheduler
+    private fun viewModel() = FeedViewModel(
+        repository, store.loads(), savedState, scheduler, scheduler
     ).also { settle() }
 
     /** Longer than the throttling, shorter than all timeouts. */
@@ -47,7 +47,7 @@ class FeedViewModelTest {
     @Test
     fun showsStoredStreams() {
         val viewModel = FeedViewModel(
-            5, repository, store.loads(), savedState, scheduler, scheduler
+            repository, store.loads(), savedState, scheduler, scheduler
         )
         assertEquals(Screen.BLANK, viewModel.state.screen)
         settle()
@@ -64,7 +64,7 @@ class FeedViewModelTest {
         assertEquals(Screen.EMPTY, viewModel.state.screen)
 
         viewModel.onRefreshRequested()
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(1, 2)
         settle()
         assertEquals(Screen.LOADING, viewModel.state.screen)
@@ -83,7 +83,7 @@ class FeedViewModelTest {
         viewModel.onRefreshRequested()
         assertTrue(viewModel.state.isRefreshing)
 
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(1, 2)
         repository.streams = listOf(new, old)
         repository.status.onNext(UpdateStatus(3, lastUpdate.plusDays(1)))
@@ -110,7 +110,7 @@ class FeedViewModelTest {
     fun highlightSurvivesSilentUpdatesAndPlayedToggle() {
         val viewModel = viewModel()
         repository.streams = listOf(new, old)
-        store.begin(5).apply { fetchingChannels(1, 1) }.succeeded(emptyList(), false)
+        store.begin().apply { fetchingChannels(1, 1) }.succeeded(emptyList(), false)
         settle()
         viewModel.toggleShowPlayedItems()
         repository.status.onNext(UpdateStatus(0, lastUpdate.plusDays(1)))
@@ -124,7 +124,7 @@ class FeedViewModelTest {
     fun cancelledLoadIsNotCelebrated() {
         val viewModel = viewModel()
         repository.streams = listOf(new, old)
-        store.begin(5).apply { fetchingChannels(1, 2) }.succeeded(emptyList(), true)
+        store.begin().apply { fetchingChannels(1, 2) }.succeeded(emptyList(), true)
         settle()
         assertEquals(2, viewModel.state.rows.size)
         assertFalse(viewModel.state.announceNewStreams)
@@ -132,17 +132,9 @@ class FeedViewModelTest {
     }
 
     @Test
-    fun loadOfUnrelatedGroupIsIgnored() {
-        val viewModel = viewModel()
-        store.begin(6).fetchingChannels(0, 2)
-        settle()
-        assertFalse(viewModel.state.isRefreshing)
-    }
-
-    @Test
     fun loadWithoutOutdatedChannelsGoesUnnoticedUnlessRequested() {
         val viewModel = viewModel()
-        store.begin(5).cleaningUp()
+        store.begin().cleaningUp()
         settle()
         assertFalse(viewModel.state.isRefreshing)
         viewModel.onRefreshRequested()
@@ -169,7 +161,7 @@ class FeedViewModelTest {
     @Test
     fun everyProgressRestartsTheTimeoutAndLateNewsRevokeIt() {
         val viewModel = viewModel()
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(0, 2)
         scheduler.advanceTimeBy(59, TimeUnit.SECONDS)
         load.fetchingChannels(1, 2)
@@ -190,7 +182,7 @@ class FeedViewModelTest {
     @Test
     fun timeoutShowsWhatWasStoredUntilThen() {
         val viewModel = viewModel()
-        store.begin(5).fetchingChannels(1, 2)
+        store.begin().fetchingChannels(1, 2)
         repository.streams = listOf(new, old)
         repository.status.onNext(UpdateStatus(0, lastUpdate.plusDays(1)))
         settle()
@@ -204,13 +196,13 @@ class FeedViewModelTest {
     @Test
     fun failureShowsPanelOnlyWithoutContent() {
         val viewModel = viewModel()
-        store.begin(5).failed(RuntimeException("first"))
+        store.begin().failed(RuntimeException("first"))
         settle()
         assertEquals(Screen.LIST, viewModel.state.screen)
         val first = viewModel.state.failure!!
 
         repository.streams = emptyList()
-        store.begin(5).failed(RuntimeException("second"))
+        store.begin().failed(RuntimeException("second"))
         settle()
         assertEquals(Screen.ERROR, viewModel.state.screen)
         assertNotEquals(first.id, viewModel.state.failure!!.id)
@@ -219,7 +211,7 @@ class FeedViewModelTest {
     @Test
     fun loadAfterFailureOnlyMarksWhatIsNewSinceThen() {
         val viewModel = viewModel()
-        store.begin(5).apply { fetchingChannels(1, 2) }.failed(RuntimeException())
+        store.begin().apply { fetchingChannels(1, 2) }.failed(RuntimeException())
         settle()
         // the channels are updated in the background, which finds a new stream
         val background = lastUpdate.plusHours(2)
@@ -227,7 +219,7 @@ class FeedViewModelTest {
         repository.status.onNext(UpdateStatus(0, background))
         settle()
 
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(0, 2)
         settle()
         assertEquals(background, viewModel.state.oldestUpdate)
@@ -239,7 +231,7 @@ class FeedViewModelTest {
 
     @Test
     fun screenOpenedDuringLoadMarksNewStreams() {
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(1, 2)
         repository.status = BehaviorProcessor.create()
         val viewModel = viewModel()
@@ -261,9 +253,9 @@ class FeedViewModelTest {
     fun nextLoadDoesNotTakeNewStreamsFromFinishedOne() {
         val viewModel = viewModel()
         repository.streams = listOf(new, old)
-        store.begin(5).apply { fetchingChannels(1, 1) }.succeeded(emptyList(), false)
+        store.begin().apply { fetchingChannels(1, 1) }.succeeded(emptyList(), false)
         // starts while the content of the first one is still being loaded
-        val next = store.begin(5)
+        val next = store.begin()
         next.cleaningUp()
         settle()
         assertEquals(listOf(true, false), viewModel.state.rows.map { it.isNew })
@@ -277,7 +269,7 @@ class FeedViewModelTest {
     @Test
     fun retryAfterTimeoutKeepsNewStreamsOfTheSameLoad() {
         val viewModel = viewModel()
-        val load = store.begin(5)
+        val load = store.begin()
         load.fetchingChannels(1, 2)
         repository.streams = listOf(new, old)
         repository.status.onNext(UpdateStatus(1, lastUpdate.plusDays(1)))
@@ -338,7 +330,7 @@ class FeedViewModelTest {
         val viewModel = viewModel()
         fun fail(vararg ids: Long) {
             val errors = ids.map { RequestException(it, "url", RuntimeException("gone")) }
-            store.begin(5).succeeded(errors, false)
+            store.begin().succeeded(errors, false)
             settle()
         }
         fail(1, 2)
@@ -362,7 +354,7 @@ class FeedViewModelTest {
     fun clearedViewModelStopsListening() {
         val viewModel = viewModel()
         androidx.lifecycle.ViewModelStore().apply { put("key", viewModel) }.clear()
-        store.begin(5).fetchingChannels(0, 1)
+        store.begin().fetchingChannels(0, 1)
         settle()
         assertFalse(viewModel.state.isRefreshing)
         assertFalse(repository.status.hasSubscribers())

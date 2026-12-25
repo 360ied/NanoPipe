@@ -26,7 +26,6 @@ import org.schabi.newpipe.extractor.playlist.PlaylistExtractor;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.sponsorblock.SponsorBlockApiSettings;
 import org.schabi.newpipe.extractor.stream.StreamExtractor;
-import org.schabi.newpipe.extractor.subscription.SubscriptionExtractor;
 import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor;
 import org.schabi.newpipe.extractor.utils.Utils;
 
@@ -211,13 +210,6 @@ public abstract class StreamingService {
      * @return a new SuggestionExtractor instance
      */
     public abstract SuggestionExtractor getSuggestionExtractor();
-
-    /**
-     * Outdated or obsolete. null can be returned.
-     *
-     * @return just null
-     */
-    public abstract SubscriptionExtractor getSubscriptionExtractor();
 
     /**
      * This method decides which strategy will be chosen to fetch the feed. In YouTube, for example,

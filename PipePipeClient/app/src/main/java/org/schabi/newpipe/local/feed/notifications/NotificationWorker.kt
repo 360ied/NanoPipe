@@ -41,7 +41,7 @@ class NotificationWorker(
     override fun createWork(): Single<Result> = if (areNotificationsEnabled(applicationContext)) {
         feedLoadManager.startLoading(
             ignoreOutdatedThreshold = true,
-            groupId = FeedLoadManager.GROUP_NOTIFICATION_ENABLED
+            forNotifications = true
         )
             .doOnSubscribe { showLoadingFeedForegroundNotification() }
             // only channels with new streams are returned

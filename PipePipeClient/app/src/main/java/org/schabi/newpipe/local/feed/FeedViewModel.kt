@@ -38,7 +38,6 @@ import java.util.concurrent.TimeoutException
  * All fields are confined to the thread of [mainScheduler], only database queries run elsewhere.
  */
 class FeedViewModel(
-    groupId: Long,
     private val repository: FeedRepository,
     loads: Flowable<FeedLoad>,
     private val savedState: SavedStateHandle,
@@ -106,8 +105,7 @@ class FeedViewModel(
                 }
         )
         disposables.add(
-            loads.filter { it.affects(groupId) }
-                .observeOn(mainScheduler)
+            loads.observeOn(mainScheduler)
                 .subscribe(::onLoadChanged)
         )
     }
@@ -362,13 +360,12 @@ class FeedViewModel(
     companion object {
         private const val KEY_QUERY = "query"
 
-        fun factory(context: Context, groupId: Long): ViewModelProvider.Factory {
+        fun factory(context: Context): ViewModelProvider.Factory {
             val applicationContext = context.applicationContext
             return viewModelFactory {
                 initializer {
                     FeedViewModel(
-                        groupId,
-                        DatabaseFeedRepository(applicationContext, groupId),
+                        DatabaseFeedRepository(applicationContext),
                         FeedLoadStatusStore.shared.loads(),
                         createSavedStateHandle()
                     )

@@ -12,7 +12,6 @@ import io.reactivex.rxjava3.functions.Consumer
 import io.reactivex.rxjava3.processors.PublishProcessor
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.R
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.Info
 import org.schabi.newpipe.extractor.NewPipe
@@ -60,18 +59,15 @@ class FeedLoadManager(private val context: Context) {
     }
 
     /**
-     * Start checking for new streams of a subscription group.
-     * @param groupId The ID of the subscription group to load. When using
-     * [FeedGroupEntity.GROUP_ALL_ID], all subscriptions are loaded. When using
-     * [GROUP_NOTIFICATION_ENABLED], only subscriptions with enabled notifications for new streams
-     * are loaded. Using an id of a group created by the user results in that specific group to be
-     * loaded.
+     * Start checking for new streams of the subscriptions.
+     * @param forNotifications When `true`, only subscriptions with [NotificationMode.ENABLED] are
+     * checked, and the feed screens are not told about it. When `false`, all subscriptions are.
      * @param ignoreOutdatedThreshold When `false`, only subscriptions which have not been updated
      * within the `feed_update_threshold` are checked for updates. This threshold can be set by
      * the user in the app settings. When `true`, all subscriptions are checked for new streams.
      */
     fun startLoading(
-        groupId: Long = FeedGroupEntity.GROUP_ALL_ID,
+        forNotifications: Boolean = false,
         ignoreOutdatedThreshold: Boolean = false,
     ): Single<List<FeedUpdateInfo>> {
         // Without this, a Cancel followed by a re-tap into the same live service instance
@@ -81,7 +77,7 @@ class FeedLoadManager(private val context: Context) {
         // Fresh holder per load: sequential loads on this reused manager must not
         // carry prior errors into the next outcome.
         feedResultsHolder.clear()
-        val status = beginStatus(groupId)
+        val status = beginStatus(forNotifications)
         statusReporter = status
         val defaultSharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
         val useFeedExtractor = defaultSharedPreferences.getBoolean(
@@ -109,14 +105,12 @@ class FeedLoadManager(private val context: Context) {
         /**
          * subscriptions which have not been updated within the feed updated threshold
          */
-        val outdatedSubscriptions = when (groupId) {
-            FeedGroupEntity.GROUP_ALL_ID -> feedDatabaseManager.outdatedSubscriptions(
-                outdatedThreshold
-            )
-            GROUP_NOTIFICATION_ENABLED -> feedDatabaseManager.outdatedSubscriptionsWithNotificationMode(
+        val outdatedSubscriptions = if (forNotifications) {
+            feedDatabaseManager.outdatedSubscriptionsWithNotificationMode(
                 outdatedThreshold, NotificationMode.ENABLED
             )
-            else -> feedDatabaseManager.outdatedSubscriptionsForGroup(groupId, outdatedThreshold)
+        } else {
+            feedDatabaseManager.outdatedSubscriptions(outdatedThreshold)
         }
 
         return outdatedSubscriptions
@@ -309,13 +303,13 @@ class FeedLoadManager(private val context: Context) {
     }
 
     /** Checking for notifications is none of the feed screens' business, so nobody hears of it. */
-    private fun beginStatus(groupId: Long): FeedLoadStatusStore.Reporter {
-        val store = if (groupId == GROUP_NOTIFICATION_ENABLED) {
+    private fun beginStatus(forNotifications: Boolean): FeedLoadStatusStore.Reporter {
+        val store = if (forNotifications) {
             FeedLoadStatusStore()
         } else {
             FeedLoadStatusStore.shared
         }
-        return store.begin(groupId)
+        return store.begin()
     }
 
     private fun broadcastProgress(status: FeedLoadStatusStore.Reporter) {
@@ -435,11 +429,6 @@ class FeedLoadManager(private val context: Context) {
 
         /** Poll interval racing the per-service throttle wait against cooperative cancel. */
         private const val CANCEL_POLL_INTERVAL_MS = 50L
-
-        /**
-         * Constant used to check for updates of subscriptions with [NotificationMode.ENABLED].
-         */
-        const val GROUP_NOTIFICATION_ENABLED = -2L
 
         /**
          * How many extractions will be running in parallel.

@@ -3,10 +3,8 @@ package org.schabi.newpipe.local.subscription
 import android.content.Context
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.schabi.newpipe.NewPipeDatabase
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionDAO
@@ -15,7 +13,6 @@ import org.schabi.newpipe.extractor.ListInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.subscription.SubscriptionItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.feed.service.FeedUpdateInfo
 import org.schabi.newpipe.util.ExtractorHelper
@@ -27,39 +24,6 @@ class SubscriptionManager(context: Context) {
 
     fun subscriptionTable(): SubscriptionDAO = subscriptionTable
     fun subscriptions() = subscriptionTable.all
-
-    fun getSubscriptions(
-        currentGroupId: Long = FeedGroupEntity.GROUP_ALL_ID,
-        filterQuery: String = "",
-        showOnlyUngrouped: Boolean = false
-    ): Flowable<List<SubscriptionEntity>> {
-        return when {
-            filterQuery.isNotEmpty() -> {
-                return if (showOnlyUngrouped) {
-                    subscriptionTable.getSubscriptionsOnlyUngroupedFiltered(
-                        currentGroupId, filterQuery
-                    )
-                } else {
-                    subscriptionTable.getSubscriptionsFiltered(filterQuery)
-                }
-            }
-            showOnlyUngrouped -> subscriptionTable.getSubscriptionsOnlyUngrouped(currentGroupId)
-            else -> subscriptionTable.all
-        }
-    }
-
-    fun getSubscriptionsForGroup(
-        currentGroupId: Long,
-        filterQuery: String = ""
-    ): Flowable<List<SubscriptionEntity>> {
-        return when {
-            currentGroupId == FeedGroupEntity.GROUP_ALL_ID ->
-                getSubscriptions(filterQuery = filterQuery)
-            filterQuery.isNotEmpty() ->
-                subscriptionTable.getSubscriptionsForCurrentGroupFiltered(currentGroupId, filterQuery)
-            else -> subscriptionTable.getSubscriptionsForCurrentGroup(currentGroupId)
-        }
-    }
 
     fun upsertAll(infoList: List<ChannelInfo>): List<SubscriptionEntity> {
         val listEntities = subscriptionTable.upsertAll(
@@ -73,25 +37,6 @@ class SubscriptionManager(context: Context) {
         }
 
         return listEntities
-    }
-
-    fun insertAll(subscriptionItems: List<SubscriptionItem>): List<SubscriptionEntity> =
-        subscriptionTable.insertAllIgnoringExisting(
-            subscriptionItems.map { SubscriptionEntity.from(it) }
-        )
-
-    fun updateChannelInfo(subscriptionId: Long, info: ChannelInfo) {
-        val subscriptionEntity = subscriptionTable.getSubscription(subscriptionId) ?: return
-        if (info.name == null) return
-
-        subscriptionEntity.setData(
-            info.name,
-            info.avatarUrl,
-            info.description,
-            info.subscriberCount
-        )
-        subscriptionTable.update(subscriptionEntity)
-        feedDatabaseManager.upsertAll(subscriptionId, info.relatedItems)
     }
 
     fun updateChannelInfo(info: ChannelInfo): Completable = subscriptionTable.getSubscription(info.serviceId, info.url)

@@ -17,7 +17,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ImageButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -48,12 +47,10 @@ import org.schabi.newpipe.extractor.search.filter.Filter;
 import org.schabi.newpipe.extractor.search.filter.FilterGroup;
 import org.schabi.newpipe.extractor.search.filter.FilterItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.list.BaseListInfoFragment;
 import org.schabi.newpipe.ktx.AnimationType;
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper;
 import org.schabi.newpipe.local.subscription.SubscriptionManager;
-import org.schabi.newpipe.local.subscription.dialog.FeedGroupSelectionDialog;
 import org.schabi.newpipe.player.PlayerService.PlayerType;
 import org.schabi.newpipe.player.playqueue.ChannelPlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -82,7 +79,7 @@ import io.reactivex.rxjava3.functions.Function;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, ChannelInfo>
-        implements View.OnClickListener, BackPressable {
+        implements View.OnClickListener {
 
     private static final int BUTTON_DEBOUNCE_INTERVAL = 100;
     private static final String PICASSO_CHANNEL_TAG = "PICASSO_CHANNEL_TAG";
@@ -90,7 +87,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     private final CompositeDisposable disposables = new CompositeDisposable();
     private Disposable subscribeButtonMonitor;
     private MenuItem menuSortButton;
-    private MenuItem menuFilterButton;
 
     protected int selectedSortFilterId = Filter.ITEM_IDENTIFIER_UNKNOWN;
 
@@ -105,7 +101,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     private FragmentChannelVideosBinding channelBinding;
     private ChannelHeaderBinding headerBinding;
     private PlaylistControlBinding playlistControlBinding;
-    private ImageButton addToGroupButton;
 
     public static ChannelVideosFragment getInstance(@NonNull final ChannelInfo channelInfo) {
         final ChannelVideosFragment instance = new ChannelVideosFragment();
@@ -139,14 +134,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
         selectedSortFilterId = savedInstanceState.getInt("selectedSortFilterId", Filter.ITEM_IDENTIFIER_UNKNOWN);
     }
 
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (activity != null && useAsFrontPage) {
-            setTitle(currentInfo != null ? currentInfo.getName() : name);
-        }
-    }
-
     /*//////////////////////////////////////////////////////////////////////////
     // LifeCycle
     //////////////////////////////////////////////////////////////////////////*/
@@ -163,17 +150,7 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_channel_videos, menu);
         menuSortButton = menu.findItem(R.id.menu_item_sort);
-        menuFilterButton = menu.findItem(R.id.action_search_local);
-        if (menuFilterButton != null) {
-            // inside ChannelFragment the (remote) search button is used instead
-            menuFilterButton.setVisible(useAsFrontPage);
-        }
         updateSortButton();
-    }
-
-    @Override
-    public boolean onBackPressed() {
-        return closeLocalFilterOnBack();
     }
 
     @Override
@@ -186,9 +163,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
         if (item.getItemId() == R.id.menu_item_sort) {
             showSortDialog();
-            return true;
-        } else if (item.getItemId() == R.id.action_search_local) {
-            openLocalFilter();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -246,9 +220,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
 
         headerBinding.subChannelTitleView.setOnClickListener(this);
         headerBinding.subChannelAvatarView.setOnClickListener(this);
-
-        addToGroupButton = headerBinding.channelAddToGroupButton;
-        addToGroupButton.setOnClickListener(this);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -415,7 +386,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
         animate(headerBinding.channelSubscribeButton, true, 100,
                 AnimationType.LIGHT_SCALE_AND_ALPHA);
 
-        updateAddToGroupButton(isSubscribed);
     }
 
     /**
@@ -630,8 +600,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
             } else if (DEBUG) {
                 Log.i(TAG, "Can't open parent channel because we got no channel URL");
             }
-        } else if (v.getId() == R.id.channel_add_to_group_button) {
-            showAddToGroupDialog();
         }
     }
 
@@ -750,38 +718,6 @@ public class ChannelVideosFragment extends BaseListInfoFragment<StreamInfoItem, 
     public void setTitle(final String title) {
         super.setTitle(title);
         headerBinding.channelTitleView.setText(title);
-    }
-
-    private void showAddToGroupDialog() {
-        // Check if user is subscribed first
-        disposables.add(subscriptionManager
-                .subscriptionTable()
-                .getSubscription(currentInfo.getServiceId(), currentInfo.getUrl())
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                        subscriptionEntity -> {
-                            FeedGroupSelectionDialog.newInstance(subscriptionEntity.getUid())
-                                    .show(getParentFragmentManager(), "GROUP_SELECTION");
-                        },
-                        throwable -> showSnackBarError(new ErrorInfo(throwable,
-                                UserAction.SUBSCRIPTION_GET,
-                                "Get subscription status", currentInfo))
-                ));
-    }
-
-
-    private void updateAddToGroupButton(final boolean isSubscribed) {
-        if (DEBUG) {
-            Log.d(TAG, "updateAddToGroupButton() called with: "
-                    + "isSubscribed = [" + isSubscribed + "]");
-        }
-
-        if (isSubscribed) {
-            animate(addToGroupButton, true, 100, AnimationType.LIGHT_SCALE_AND_ALPHA);
-        } else {
-            animate(addToGroupButton, false, 100);
-        }
     }
 
     @Override
