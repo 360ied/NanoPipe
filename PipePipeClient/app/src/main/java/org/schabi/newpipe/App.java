@@ -4,12 +4,10 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.*;
 import android.content.pm.ResolveInfo;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
-import androidx.car.app.connection.CarConnection;
 import androidx.core.app.NotificationChannelCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.multidex.MultiDexApplication;
@@ -69,8 +67,6 @@ public class App extends MultiDexApplication {
     private static final String TAG = App.class.toString();
     private static App app;
 
-    private CarConnectionStateReceiver carConnectionReceiver;
-
     @NonNull
     public static App getApp() {
         return app;
@@ -101,26 +97,11 @@ public class App extends MultiDexApplication {
             return;
         }
 
-        registerCarConnectionReceiver();
-        CarConnection carConnection = new CarConnection(this);
-        carConnection.getType().observeForever(new androidx.lifecycle.Observer<Integer>() {
-            @Override
-            public void onChanged(Integer connectionState) {
-                boolean isConnected = (connectionState != null && connectionState != CarConnection.CONNECTION_TYPE_NOT_CONNECTED);
-                Log.d(TAG, "Initial check: Is car connected? " + isConnected);
-                CarConnectionStateReceiver.setCarConnectionState(isConnected);
-                carConnection.getType().removeObserver(this);
-            }
-        });
-
         // Initialize settings first because others inits can use its values
         NewPipeSettings.initSettings(this);
         // Set this before any activity is created so AppCompat can apply the selected night mode
         // while attaching the activity's base context.
         ThemeHelper.setDayNightMode(this);
-
-        // Initialize Android Auto component state based on preference
-        DeviceUtils.updateAndroidAutoComponentState(this);
 
         NewPipe.init(getDownloader(),
             Localization.getPreferredLocalization(this),
@@ -218,25 +199,7 @@ public class App extends MultiDexApplication {
     public void onTerminate() {
         super.onTerminate();
         PicassoHelper.terminate();
-        if (carConnectionReceiver != null) {
-            unregisterReceiver(carConnectionReceiver);
-        }
     }
-
-    private void registerCarConnectionReceiver() {
-        carConnectionReceiver = new CarConnectionStateReceiver();
-        IntentFilter filter = new IntentFilter(
-                "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"
-        );
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Android 13+ requires explicit export flag
-            registerReceiver(carConnectionReceiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(carConnectionReceiver, filter);
-        }
-        Log.d("CarConnectionReceiver", "Receiver registered dynamically");
-    }
-
 
     protected Downloader getDownloader() {
         final DownloaderImpl downloader = DownloaderImpl.init(null);

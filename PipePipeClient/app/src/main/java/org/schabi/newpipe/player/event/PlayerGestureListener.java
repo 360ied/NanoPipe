@@ -24,7 +24,6 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 
 /**
  * GestureListener for the player
@@ -65,8 +64,8 @@ public class PlayerGestureListener
     /** A swipe is only a horizontal seek when it is this much flatter than vertical. */
     private static final float FULLSCREEN_SEEK_FLATNESS = 1.5f;
 
-    public PlayerGestureListener(final Player player, final PlayerServiceInterface service) {
-        super(player, service.getInstance());
+    public PlayerGestureListener(final Player player, final PlayerService service) {
+        super(player, service);
         maxVolume = player.getAudioReactor().getMaxVolume();
     }
 

@@ -90,7 +90,7 @@ class PlayerPlaybackStateController(private val player: Player) {
                 )
                 if (Build.VERSION.SDK_INT >= 37) {
                     NotificationUtil.getInstance()
-                        .createNotificationAndStartForeground(player, player.service.instance)
+                        .createNotificationAndStartForeground(player, player.service)
                 }
             }
 
@@ -324,7 +324,7 @@ class PlayerPlaybackStateController(private val player: Player) {
             && player.videoPlayerSelected()
         ) {
             NotificationUtil.getInstance()
-                .cancelNotificationAndStopForeground(player.service.instance)
+                .cancelNotificationAndStopForeground(player.service)
         } else {
             NotificationUtil.getInstance().createNotificationIfNeededAndUpdate(player, false)
         }

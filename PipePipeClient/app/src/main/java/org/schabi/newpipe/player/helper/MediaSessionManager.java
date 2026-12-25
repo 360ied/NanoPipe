@@ -19,7 +19,6 @@ import androidx.media.session.MediaButtonReceiver;
 import com.google.android.exoplayer2.ForwardingPlayer;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
-import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector.PlaybackPreparer;
 
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
@@ -42,7 +41,6 @@ public class MediaSessionManager {
     private final MediaSessionCompat mediaSession;
     @NonNull
     private final MediaSessionConnector sessionConnector;
-    private final boolean isExternalSession;
 
     private int lastTitleHashCode;
     private int lastArtistHashCode;
@@ -54,26 +52,13 @@ public class MediaSessionManager {
     public MediaSessionManager(@NonNull final Context context,
                                @NonNull final Player player,
                                @NonNull final MediaSessionCallback callback) {
-        this(context, player, callback, null);
-    }
-
-    public MediaSessionManager(@NonNull final Context context,
-                               @NonNull final Player player,
-                               @NonNull final MediaSessionCallback callback,
-                               @Nullable final MediaSessionCompat existingSession) {
-        this(context, player, callback, existingSession, null);
-    }
-
-    public MediaSessionManager(@NonNull final Context context,
-                               @NonNull final Player player,
-                               @NonNull final MediaSessionCallback callback,
-                               @Nullable final MediaSessionCompat existingSession,
-                               @Nullable final PlaybackPreparer playbackPreparer) {
         if (DEBUG) {
             Log.d(TAG, "MediaSessionManager called");
         }
-        mediaSession = existingSession != null ? existingSession : new MediaSessionCompat(context, TAG);
-        isExternalSession = existingSession != null;
+        mediaSession = new MediaSessionCompat(context, TAG);
+        // MediaSessionCompat picks up the only MEDIA_BUTTON receiver in the manifest by itself, but
+        // util.MediaButtonReceiver must not be started for a session that is already gone
+        mediaSession.setMediaButtonReceiver(null);
         mediaSession.setActive(true);
         mediaSession.setPlaybackState(new PlaybackStateCompat.Builder()
                 .setState(PlaybackStateCompat.STATE_NONE, -1, 1)
@@ -83,8 +68,7 @@ public class MediaSessionManager {
                         | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                         | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS
                         | PlaybackStateCompat.ACTION_SET_REPEAT_MODE
-                        | PlaybackStateCompat.ACTION_STOP
-                        | PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID)
+                        | PlaybackStateCompat.ACTION_STOP)
                 .build());
 
         sessionConnector = new MediaSessionConnector(mediaSession);
@@ -188,11 +172,6 @@ public class MediaSessionManager {
                 providers[2], providers[3], providers[0], providers[1]);
         sessionConnector.setMetadataDeduplicationEnabled(true);
         sessionConnector.setMediaMetadataProvider(exoPlayer -> buildMediaMetadata());
-
-        // Set PlaybackPreparer if provided (for Android Auto support)
-        if (playbackPreparer != null) {
-            sessionConnector.setPlaybackPreparer(playbackPreparer);
-        }
     }
 
     private static MediaSessionConnector.CustomActionProvider seekActionProvider(
@@ -290,9 +269,7 @@ public class MediaSessionManager {
     public void dispose() {
         sessionConnector.setPlayer(null);
         sessionConnector.setQueueNavigator(null);
-        if (!isExternalSession) {
-            mediaSession.setActive(false);
-            mediaSession.release();
-        }
+        mediaSession.setActive(false);
+        mediaSession.release();
     }
 }

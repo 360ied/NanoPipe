@@ -178,8 +178,7 @@ public final class PlayQueueActivity extends AppCompatActivity
     ////////////////////////////////////////////////////////////////////////////
 
     private void bind() {
-        final Intent bindIntent = new Intent(this, DeviceUtils.getPlayerServiceClass());
-        bindIntent.setAction(PlayerIntentConstants.BIND_PLAYER_HOLDER_ACTION);
+        final Intent bindIntent = new Intent(this, PlayerService.class);
         final boolean success = bindService(bindIntent, serviceConnection, BIND_AUTO_CREATE);
         if (!success) {
             unbindService(serviceConnection);
@@ -223,8 +222,6 @@ public final class PlayQueueActivity extends AppCompatActivity
                     player = ((PlayerServiceBinder) service).getPlayerInstance();
                 } else if (service instanceof PlayerService.LocalBinder) {
                     player = ((PlayerService.LocalBinder) service).getPlayer();
-                } else if (service instanceof PlayerServiceForAuto.LocalBinder) {
-                    player = ((PlayerServiceForAuto.LocalBinder) service).getService().getPlayer();
                 }
 
                 if (player == null || player.getPlayQueue() == null

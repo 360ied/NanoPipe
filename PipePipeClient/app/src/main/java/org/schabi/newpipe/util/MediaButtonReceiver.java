@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.view.KeyEvent;
 
+import org.schabi.newpipe.player.PlayerService;
+
 public class MediaButtonReceiver extends BroadcastReceiver {
 
     @Override
@@ -16,8 +18,7 @@ public class MediaButtonReceiver extends BroadcastReceiver {
                 return;
             }
 
-            Class<?> serviceClass = DeviceUtils.getPlayerServiceClass();
-            Intent serviceIntent = new Intent(context, serviceClass);
+            Intent serviceIntent = new Intent(context, PlayerService.class);
             serviceIntent.putExtras(intent.getExtras());
 
             context.startForegroundService(serviceIntent);

@@ -161,7 +161,7 @@ public final class NavigationHelper {
 
         Toast.makeText(context, R.string.popup_playing_toast, Toast.LENGTH_SHORT).show();
 
-        final Intent intent = getPlayerIntent(context, DeviceUtils.getPlayerServiceClass(), queue, resumePlayback);
+        final Intent intent = getPlayerIntent(context, PlayerService.class, queue, resumePlayback);
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.POPUP.ordinal());
         ContextCompat.startForegroundService(context, intent);
     }
@@ -172,7 +172,7 @@ public final class NavigationHelper {
         Toast.makeText(context, R.string.background_player_playing_toast, Toast.LENGTH_SHORT)
                 .show();
 
-        final Intent intent = getPlayerIntent(context, DeviceUtils.getPlayerServiceClass(), queue, resumePlayback);
+        final Intent intent = getPlayerIntent(context, PlayerService.class, queue, resumePlayback);
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal());
         ContextCompat.startForegroundService(context, intent);
     }
@@ -185,7 +185,7 @@ public final class NavigationHelper {
         queue.setIndex(new Random().nextInt(queue.getStreams().size()));
         queue.shuffle();
 
-        final Intent intent = getPlayerIntent(context, DeviceUtils.getPlayerServiceClass(), queue, resumePlayback);
+        final Intent intent = getPlayerIntent(context, PlayerService.class, queue, resumePlayback);
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, PlayerService.PlayerType.AUDIO.ordinal());
         ContextCompat.startForegroundService(context, intent);
     }
@@ -200,7 +200,7 @@ public final class NavigationHelper {
         }
 
         Toast.makeText(context, R.string.enqueued, Toast.LENGTH_SHORT).show();
-        final Intent intent = getPlayerEnqueueIntent(context, DeviceUtils.getPlayerServiceClass(), queue);
+        final Intent intent = getPlayerEnqueueIntent(context, PlayerService.class, queue);
 
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, playerType.ordinal());
         ContextCompat.startForegroundService(context, intent);
@@ -224,7 +224,7 @@ public final class NavigationHelper {
             playerType = PlayerService.PlayerType.AUDIO;
         }
         Toast.makeText(context, R.string.enqueued_next, Toast.LENGTH_SHORT).show();
-        final Intent intent = getPlayerEnqueueNextIntent(context, DeviceUtils.getPlayerServiceClass(), queue);
+        final Intent intent = getPlayerEnqueueNextIntent(context, PlayerService.class, queue);
 
         intent.putExtra(PlayerIntentConstants.PLAYER_TYPE, playerType.ordinal());
         ContextCompat.startForegroundService(context, intent);

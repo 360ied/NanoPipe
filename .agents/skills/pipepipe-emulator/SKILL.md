@@ -57,20 +57,6 @@ directory. Pass test arguments with `--arg KEY=VALUE`. Some tests play real
 videos, so they also fail when the network or YouTube does. They are not part of
 `./scripts/check.sh` for that reason.
 
-## Known issue: playback stops after a few seconds
-
-Playback sometimes stops shortly after it starts, around the time Android's media
-controls connect to `PlayerServiceForAuto`. The cause is not known yet. If it is
-in the way of testing something else, turn that service off, and say so in your
-report because it hides the bug:
-
-```sh
-./scripts/emulator.py adb shell su 0 pm disable \
-  ca.bualy.pipepipefork.debug/org.schabi.newpipe.player.PlayerServiceForAuto
-```
-
-It stays off, also after `install`, until you run the same command with `enable`.
-
 ## Maintenance
 
 - The Android version is set in `flake.nix` (`emulator-sdk`). Each version gets its

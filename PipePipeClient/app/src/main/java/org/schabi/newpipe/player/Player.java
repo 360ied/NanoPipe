@@ -61,7 +61,6 @@ import org.schabi.newpipe.player.helper.MediaSessionManager;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.mediaitem.PlayerMediaItem;
-import org.schabi.newpipe.player.mediasession.PlayerServiceInterface;
 import org.schabi.newpipe.player.playback.MediaSourceManager;
 import org.schabi.newpipe.player.playback.PlayerMediaSession;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
@@ -155,7 +154,7 @@ public final class Player {
     @NonNull private final PlayerMetadataController metadataController;
     @NonNull private final PlayerSleepTimerController sleepTimerController;
 
-    public final PlayerServiceInterface service; //TODO try to remove and replace everything with context
+    public final PlayerService service; //TODO try to remove and replace everything with context
 
     /*//////////////////////////////////////////////////////////////////////////
     // Player states
@@ -242,9 +241,9 @@ public final class Player {
 
 
 
-    public Player(@NonNull final PlayerServiceInterface service) {
+    public Player(@NonNull final PlayerService service) {
         this.service = service;
-        context = service.getInstance();
+        context = service;
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
         sponsorBlockController = new SponsorBlockController(this);
@@ -371,8 +370,7 @@ public final class Player {
     void setupMediaSession() {
         playerMediaSession = new PlayerMediaSession(this, simpleExoPlayer);
         mediaSessionManager = new MediaSessionManager(context, simpleExoPlayer,
-                playerMediaSession, service.getMediaSession(),
-                service.getMediaBrowserPlaybackPreparer());
+                playerMediaSession);
     }
 
     private void initListeners() {
@@ -999,12 +997,6 @@ public final class Player {
 
     void onCues(@NonNull final CueGroup cueGroup) {
         layoutController.onCues(cueGroup);
-    }
-
-    public void onPrepare() {
-        if (!exoPlayerIsNull()) {
-            simpleExoPlayer.prepare();
-        }
     }
     //endregion
 

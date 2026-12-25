@@ -36,7 +36,4 @@ object PlayerIntentConstants {
 
     /** Muted state to apply when starting playback. */
     const val IS_MUTED = "is_muted"
-
-    /** Action used to bind to an already running player service instead of starting playback. */
-    const val BIND_PLAYER_HOLDER_ACTION = "bind_player_holder_action"
 }
