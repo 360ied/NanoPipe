@@ -31,7 +31,7 @@ public abstract class BasePreferenceFragment extends PreferenceFragmentCompat {
 
     protected void addPreferencesFromResourceRegistry() {
         addPreferencesFromResource(
-                SettingsResourceRegistry.getInstance().getPreferencesResId(this.getClass()));
+                SettingsResourceRegistry.getPreferencesResId(getClass()));
     }
 
     @Override
